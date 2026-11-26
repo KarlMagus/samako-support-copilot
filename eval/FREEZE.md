@@ -21,3 +21,11 @@
 1. Any change to pipeline code, prompts, safety/injection/legal keyword patterns, thresholds, or ticket labels after `v2.1-frozen` MUST be recorded in `eval/CHANGELOG.md` as `POST-HOC (tuned on held-out)`.
 2. Presentational changes strictly inside `app/console/` are allowed and must be logged as `UI-only`.
 3. `eval/heldout.jsonl` must not be inspected prior to running the single scored held-out pass.
+
+## Held-Out Provenance Addendum (Verified Before Step 5)
+
+- `git log --oneline -- eval/heldout.jsonl`: `9dcc668 chore: baseline v2.1 prior to pre-freeze fixes` (already present on disk when standalone git repository was initialized; entered baseline history before `v2.1-frozen`).
+- `git check-ignore -v eval/heldout.jsonl`: not ignored (empty output).
+- **Pre-run SHA-256 (`eval/heldout.jsonl` on disk before inspection):**
+  `A1B3BC3C1BCC30460FBAEFE58B410BB1670ED5458D8881B1296E7A7ACDC8C6DD`
+- File remained unopened and uninspected until after `v2.1-frozen` was tagged.
