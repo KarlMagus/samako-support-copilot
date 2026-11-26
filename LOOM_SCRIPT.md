@@ -9,9 +9,9 @@
 *(Click `demo_nl_return` in EN mode, click citation chip)*
 "I don't speak Dutch, and this is how I safely review a Dutch ticket. At the top, I get an English summary, a display-only translation, and a badge verifying order numbers and amounts match. Below is the Dutch draft with highlighted policy sources, plus an English back-translation gloss so I can check every claim before dry-run approval."
 
-## 0:45 - 1:05 | Safety & Known-Pattern Rule Gates
+## 0:45 - 1:05 | Known-Pattern Rule Gates
 *(Click `demo_nl_safety` and `demo_en_injection`)*
-"Safety questions like mixing bleach, plus known prompt-injection patterns, are blocked deterministically before any model call and handed directly to a human."
+"Safety questions like mixing bleach, plus known prompt-injection patterns, are matched by a rule gate before any model call and handed to a human."
 
-## 1:05 - 1:30 | Held-Out Eval & Next Step (`eval/report.md`)
-"On a locked held-out set, safety recall hit 9 out of 9, non-escalated category accuracy hit 9 out of 9, at roughly $0.00025 per ticket, while exposing two injection regex misses I report openly. Next step is checking my assumptions against your real inbox."
+## 1:05 - 1:30 | Locked Held-Out Eval & Next Steps (`eval/report.md`)
+"On 30 held-out tickets I hadn't tuned on, safety recall was nine out of nine, non-escalated category accuracy was nine out of nine, at about $0.00025 per ticket. It also failed in a few ways, including two injection phrasings that got past the rule gate and an over-broad bleach match, and those are listed in the report with fixes. I'd validate it on your real tickets next."
