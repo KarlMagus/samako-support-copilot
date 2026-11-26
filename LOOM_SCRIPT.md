@@ -1,17 +1,25 @@
-# 90-Second Loom Script
+# 2-Minute Loom Script (Founder-First)
 
-> **Delivery Note:** ~130 words/min calm pace (~196 spoken words). Never name any Samako employee or title. Click **Reset Demo Queue** and select **Operator Lang: EN** before recording.
+> **Delivery Note:** Calm pace (~130 words/min, ~246 spoken words, ~1:53 total). Before recording: click **Reset Demo Queue**, set **Operator Lang: EN**, and have `docs/opportunity-map.pdf`, `http://localhost:8095`, and `README.md` open in three browser tabs.
 
-## 0:00 - 0:15 | Opportunity Map (`docs/opportunity-map.pdf`)
-"Hi, I'm Ishraq. Your role asks for someone who can spot what's worth automating, build it properly, and measure it. So I mapped six options across marketing, finance, ops, and support. I built multilingual support first because approval keeps risk low, and left stock alerts to scope with whoever owns supply chain."
+## 0:00 - 0:45 | What This Does For You
 
-## 0:15 - 0:45 | Cross-Lingual Console (`http://localhost:8095`)
-*(Click `demo_nl_return` in EN mode, click the citation chip)*
-"I don't speak Dutch, so I built the console around how I'd review a Dutch ticket safely. At the top is a one-line English summary, a translation, and a check that order numbers and amounts still match. Below is the Dutch draft with highlighted policy lines, plus an English back-translation before clicking dry-run approve."
+`[CLICK / SCREEN: Open docs/opportunity-map.pdf on the 6-idea grid]`
 
-## 0:45 - 1:05 | Known-Pattern Rule Gates
-*(Click `demo_nl_safety` and `demo_en_injection`)*
-"For safety questions like mixing bleach, and known prompt-injection patterns, a rule gate catches them before any model call and hands them straight to a human with no draft."
+"Hi, I'm Ishraq. Your role asks for someone who can spot what's worth automating, build it cleanly, and measure whether it works. I started with a one-page map of six ideas across the business. I built multilingual support first because keeping a person in the loop keeps risk low, and left stock alerts untouched to design with whoever owns supply chain."
 
-## 1:05 - 1:30 | Locked Held-Out Eval & Next Steps (`eval/report.md`)
-"On 30 held-out tickets I hadn't tuned on, safety recall was nine out of nine and non-escalated category accuracy was nine out of nine, at about $0.00025 per ticket. It also missed a few things, including two injection phrasings and an over-broad bleach match, listed in the report with fixes. I'd validate this on your real tickets next."
+`[CLICK / SCREEN: Switch to http://localhost:8095 in EN mode. Click demo_nl_return, show the summary and translation, click the policy source chip to highlight the policy line, and scroll to the English back-translation and Approve button]`
+
+"I don't speak Dutch, so I built the console so you can review a Dutch ticket in English. You see a one-line summary, the translation, and verified order numbers and euro amounts. Below is the Dutch reply with the policy line highlighted and an English back-translation before clicking approve."
+
+## 0:45 - 1:15 | Why You Can Trust It
+
+`[CLICK / SCREEN: Click the Escalated tab, then click demo_nl_safety to show the safety stop banner and empty draft area]`
+
+"On anything sensitive, like asking whether you can mix bleach with bathroom cleaner, it stops automatically. No draft is written, and it goes straight to a person. Even on routine tickets, nothing ever sends to a customer on its own. A human always reviews the reply and clicks approve first."
+
+## 1:15 - 1:55 | Honest Test Results and What Happens Next
+
+`[CLICK / SCREEN: Switch to README.md scrolled to the 30-ticket test summary and Known Issues and Next Steps]`
+
+"I tested this on 30 brand-new tickets. All nine safety questions stopped before drafting, all nine routine questions went into the right bucket, and it costs fractions of a cent per ticket. It also caught real misses: two messages trying to trick the AI into giving a free refund or discount slipped past the early filter, and one bleach-free question was flagged too cautiously. Those fixes are mapped out. In week one, I'd validate all of this against your real inbox before turning anything on."
