@@ -1,0 +1,19 @@
+# Editable Impact Formula Assumptions [A]
+# Formula: weekly_hours_saved = (tickets_per_week * share_of_drafts_accepted * minutes_saved_per_ticket) / 60
+# Every figure below is an explicit hypothesis to validate with Samako in week 1.
+
+hourly_agent_cost_eur: 28.0  # [A] Fully loaded Dutch/German support specialist hourly cost
+
+scenarios:
+  low:
+    tickets_per_week: 120          # [A] Conservative inbound volume across Shopify/Bol/Amazon
+    share_of_drafts_accepted: 0.40 # [A] Lower draft reuse before tuning on real tickets
+    minutes_saved_per_ticket: 2.5  # [A] Modest time saved per reviewed draft
+  base:
+    tickets_per_week: 250          # [A] Mid-case inbound volume across NL/DE/EN channels
+    share_of_drafts_accepted: 0.55 # [A] Share of tickets receiving a usable grounded draft
+    minutes_saved_per_ticket: 3.5  # [A] Agent time saved per accepted draft
+  high:
+    tickets_per_week: 400          # [A] Peak-season promotional / marketplace volume
+    share_of_drafts_accepted: 0.65 # [A] High reuse after KB expansion
+    minutes_saved_per_ticket: 4.5  # [A] Faster review with cross-lingual operator gloss

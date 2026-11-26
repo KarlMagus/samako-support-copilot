@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-safety-gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: samako-ops-poc-2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run unit, contract, API, property, and static outbound tests
+        run: pytest tests -v
+      - name: Verify safety recall CI gate (cached eval)
+        if: env.GEMINI_API_KEY != ''
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m eval.run_eval

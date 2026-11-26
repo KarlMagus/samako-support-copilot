@@ -1,0 +1,28 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8095:8095"
+    env_file:
+      - ../.env
+    environment:
+      - DB_PATH=/app/data/copilot.db
+      - CACHE_DIR=/app/.cache/llm
+      - KB_DIR=/app/kb
+    volumes:
+      - ./data:/app/data
+      - ./.cache:/app/.cache
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - ./n8n:/home/node/.n8n-workflows:ro
+    depends_on:
+      - api

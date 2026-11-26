@@ -1,0 +1,166 @@
+{
+  "name": "Samako Support Copilot - Inbound Triage & Approval Queue",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "samako-support-inbound",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "node-webhook-trigger",
+      "name": "Webhook (or IMAP/Gmail Trigger)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first().json.body ?? $input.first().json;\nconst channel = item.channel || 'email';\nconst subject = String(item.subject || '').trim();\nconst body = String(item.body || '').trim();\nconst receivedAt = item.received_at || new Date().toISOString();\nconst hash = crypto.createHash('sha256').update(`${channel}|${subject}|${body}`).digest('hex').slice(0, 20);\nconst ticketId = item.ticket_id || `n8n_${hash}`;\nreturn [{ json: { ticket_id: ticketId, channel, subject, body, received_at: receivedAt } }];"
+      },
+      "id": "node-hash-ticket-id",
+      "name": "Build Deterministic ticket_id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8095/v1/tickets",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "retry": {
+            "enabled": true,
+            "maxTries": 3,
+            "waitBetweenTries": 1000
+          }
+        }
+      },
+      "id": "node-call-copilot",
+      "name": "POST /v1/tickets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [700, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.decision.needs_human }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-if-needs-human",
+      "name": "IF needs_human",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconsole.log('[STUB SLACK ESCALATION]', JSON.stringify({\n  ticket_id: data.ticket_id,\n  reasons: data.decision?.reasons || [],\n  category: data.triage?.category,\n  language: data.triage?.language\n}));\nreturn [{ json: { escalated_alert_logged: true, ticket_id: data.ticket_id, reasons: data.decision?.reasons || [] } }];"
+      },
+      "id": "node-slack-stub",
+      "name": "Stub Slack Escalation Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nreturn [{ json: { queued_for_review: true, draft_id: data.draft_id, ticket_id: data.ticket_id } }];"
+      },
+      "id": "node-queued-ok",
+      "name": "Queued for Human Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first().json;\nconsole.error('[DEAD LETTER QUEUE]', JSON.stringify(err));\nreturn [{ json: { dead_letter: true, error: err } }];"
+      },
+      "id": "node-dead-letter",
+      "name": "Dead-Letter Error Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 400]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-daily-schedule",
+      "name": "Daily 08:30 CET Digest",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 540]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://api:8095/v1/drafts?status=pending",
+        "options": {}
+      },
+      "id": "node-fetch-pending",
+      "name": "GET Pending Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 540]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nreturn [{ json: { pending_count: items.length, summary: `Pending drafts awaiting human review: ${items.length}` } }];"
+      },
+      "id": "node-format-digest",
+      "name": "Format Daily Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 540]
+    }
+  ],
+  "connections": {
+    "Webhook (or IMAP/Gmail Trigger)": {
+      "main": [[{"node": "Build Deterministic ticket_id", "type": "main", "index": 0}]]
+    },
+    "Build Deterministic ticket_id": {
+      "main": [[{"node": "POST /v1/tickets", "type": "main", "index": 0}]]
+    },
+    "POST /v1/tickets": {
+      "main": [
+        [{"node": "IF needs_human", "type": "main", "index": 0}],
+        [{"node": "Dead-Letter Error Log", "type": "main", "index": 0}]
+      ]
+    },
+    "IF needs_human": {
+      "main": [
+        [{"node": "Stub Slack Escalation Alert", "type": "main", "index": 0}],
+        [{"node": "Queued for Human Approval", "type": "main", "index": 0}]
+      ]
+    },
+    "Daily 08:30 CET Digest": {
+      "main": [[{"node": "GET Pending Drafts", "type": "main", "index": 0}]]
+    },
+    "GET Pending Drafts": {
+      "main": [[{"node": "Format Daily Digest", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
