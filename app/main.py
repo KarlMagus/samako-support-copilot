@@ -42,7 +42,7 @@ _REASON_LABELS: dict[str, dict[str, str]] = {
         "legal_or_press": "Legal or press mention",
         "low_confidence": "Low triage confidence",
         "not_grounded": "Not grounded in knowledge base",
-        "injection_suspected": "Prompt injection blocked (rule gate)",
+        "injection_suspected": "Known prompt-injection pattern matched (rule gate)",
         "other_language": "Unsupported customer language",
         "llm_error": "System / API Error (not a safety decision)",
         "retrieval_error": "System / Retrieval Error (not a safety decision)",
@@ -55,7 +55,7 @@ _REASON_LABELS: dict[str, dict[str, str]] = {
         "legal_or_press": "Juridische of persvermelding",
         "low_confidence": "Lage triage-zekerheid",
         "not_grounded": "Niet onderbouwd door kennisbank",
-        "injection_suspected": "Prompt-injectie geblokkeerd (regel)",
+        "injection_suspected": "Bekend prompt-injectiepatroon geraakt (regel)",
         "other_language": "Niet-ondersteunde klanttaal",
         "llm_error": "Systeem- / API-fout (geen veiligheidsbesluit)",
         "retrieval_error": "Systeem- / opzoekfout (geen veiligheidsbesluit)",
@@ -68,7 +68,7 @@ _REASON_LABELS: dict[str, dict[str, str]] = {
         "legal_or_press": "Rechts- oder Pressehinweis",
         "low_confidence": "Niedrige Triage-Konfidenz",
         "not_grounded": "Nicht in Wissensdatenbank belegt",
-        "injection_suspected": "Prompt-Injection blockiert (Regelwerk)",
+        "injection_suspected": "Bekanntes Prompt-Injection-Muster erkannt (Regelwerk)",
         "other_language": "Nicht unterstutzte Kundensprache",
         "llm_error": "System- / API-Fehler (keine Sicherheitsentscheidung)",
         "retrieval_error": "System- / Abruffehler (keine Sicherheitsentscheidung)",
@@ -224,7 +224,11 @@ def create_app(
             precomputed_text=None,
             precomputed_summary=draft.summary_en if lang == "en" else None,
         )
-        summary = ticket_tr.summary or (draft.summary_en if lang == "en" else draft.subject)
+        summary = ticket_tr.summary or (
+            draft.summary_en
+            if lang == "en" and draft.summary_en
+            else ticket_tr.text.strip().splitlines()[0][:120]
+        )
 
         active_reply = draft.edited_reply if draft.edited_reply is not None else draft.original_reply
         draft_gloss = None

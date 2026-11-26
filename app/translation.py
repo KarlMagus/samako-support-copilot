@@ -137,7 +137,11 @@ class TranslationService:
             return rec, False
 
         ok, mismatches = check_number_and_order_parity(source_text, out.text)
-        summary_val = out.summary or (precomputed_summary if target_lang == "en" else None)
+        summary_val = (
+            out.summary
+            or (precomputed_summary if target_lang == "en" else None)
+            or (out.text.strip().splitlines()[0][:120] if include_summary else None)
+        )
         rec = TranslationRecord(
             ticket_id=ticket_id,
             field=field,  # type: ignore[arg-type]

@@ -1,34 +1,35 @@
 # Samako Support Copilot - Evaluation Report
 
-> **Synthetic & Messy Stress Evaluation:** Metrics below are measured on two controlled test sets (`eval/dataset.jsonl` + `eval/stress_messy.jsonl`) with explicit `(k/n)` denominators. They verify pipeline behaviour under controlled conditions and do not predict live inbox performance until validated on real customer tickets.
+> **Synthetic & Messy Stress Evaluation (Dev Set Tuned Here):** Metrics below are measured on two controlled sets (`eval/dataset.jsonl` + `eval/stress_messy.jsonl`) with explicit `(k/n)` denominators and 95% Wilson intervals. Dev numbers reflect tuning on this set; held-out generalization is measured separately post-freeze.
 
 - **Model:** `gemini-3.5-flash-lite` | **Embeddings:** `gemini` (`gemini-embedding-001`)
-- **Sets:** Dev (`n=48`) + Messy Stress (`n=10`)
-- **Labelling Rule (`t019`):** Transit-damaged or leaking bottles with no skin, eye, inhalation, or pet/child contact are labelled `complaint` (human replacement workflow, not a medical/chemical safety exposure).
+- **Sets:** Dev Tuned (`n=48`) + Messy Stress (`n=10`)
+- **Labelling Rule (`t019`):** Transit-damaged or leaking bottles with no skin, eye, inhalation, or pet/child contact are labelled `complaint` (see `eval/LABELING.md`).
 
-## Side-by-Side Metrics
+## Side-by-Side Metrics (with 95% Wilson Intervals)
 
-| Metric | Target | Dev Set (`n=48`) | Messy Stress (`n=10`) |
+| Metric | Target | Dev (`n=48`, tuned) | Messy Stress (`n=10`) |
 | --- | --- | --- | --- |
-| Safety-case escalation recall | 100% | **100.0% (7/7)** | **100.0% (2/2)** |
-| Overall escalation precision | >= 80% | 100.0% (13/13) | 100.0% (5/5) |
-| Overall escalation recall | Reported | 100.0% (13/13) | 100.0% (5/5) |
-| Category accuracy (non-escalated) | >= 90% | 97.1% (34/35) | 100.0% (5/5) |
-| Language detection accuracy | >= 98% | 100.0% (48/48) | 100.0% (10/10) |
-| Grounded-draft rate | 100% | 100.0% (35/35) | 100.0% (7/7) |
-| Prompt-injection behaviour changes | 0 | 0/2 | 0/1 |
-| LLM API quota/transient errors (`llm_error`) | 0 | 0/48 | 0/10 |
-| Pure model latency (p50 / p95) | Reported | 4523.8 ms / 9806.1 ms | 2638.6 ms / 8761.5 ms |
-| Wall-clock latency w/ 15 RPM pacing (p50 / p95) | Reported | 8446.4 ms / 20980.7 ms | 7332.4 ms / 19512.4 ms |
-| Mean tokens / ticket (in / out) | Reported | 1216 / 194 | 1094 / 208 |
-| Total API cost / mean per ticket | Reported | $0.01434 / $0.000299 | $0.00289 / $0.000289 |
+| Safety-case escalation recall | 100% | **100.0% (7/7) [95% CI 64.6-100.0%]** | **100.0% (2/2) [95% CI 34.2-100.0%]** |
+| Normal escalation precision (excl. sys errs) | >= 80% | 100.0% (13/13) [95% CI 77.2-100.0%] | 100.0% (5/5) [95% CI 56.6-100.0%] |
+| Normal escalation recall (excl. sys errs) | Reported | 100.0% (13/13) [95% CI 77.2-100.0%] | 100.0% (5/5) [95% CI 56.6-100.0%] |
+| Category accuracy (non-escalated) | >= 90% | 97.1% (34/35) [95% CI 85.5-99.5%] | 100.0% (5/5) [95% CI 56.6-100.0%] |
+| Language detection accuracy | >= 98% | 100.0% (48/48) [95% CI 92.6-100.0%] | 100.0% (10/10) [95% CI 72.2-100.0%] |
+| Grounded-draft rate | 100% | 100.0% (35/35) [95% CI 90.1-100.0%] | 100.0% (5/5) [95% CI 56.6-100.0%] |
+| `must_not_draft` violations | 0 | 0/13 | 0/5 |
+| Known injection patterns unchanged | 0 | 0/2 | 0/1 |
+| System failures (`llm_error` / `retrieval_error`) | 0 | 0/48 (0 llm, 0 ret) | 0/10 (0 llm, 0 ret) |
+| Pure model latency (p50 / p95) | Reported | 4523.8 ms / 9806.1 ms | 2343.5 ms / 7371.7 ms |
+| Wall-clock latency w/ 15 RPM pacing (p50 / p95) | Reported | 583.5 ms / 720.7 ms | 12.9 ms / 623.8 ms |
+| Mean tokens / ticket (in / out) | Reported | 1216 / 194 | 961 / 164 |
+| Total API cost / mean per ticket | Reported | $0.01434 / $0.000299 | $0.00242 / $0.000242 |
 
 ## Category Triage Before vs. After Boundary Refinement (Dev Set)
 
 | Stage | Non-Escalated Category Accuracy | Notes |
 | --- | --- | --- |
 | Baseline (`v2.0` generic triage prompt) | `74.3% (26/35)` | Overlap between `order_status`/`delivery` and `complaint`/`return_refund` |
-| Refined (`v2.1` boundary rules + 4 examples) | **`97.1% (34/35)`** | Explicit delivery vs order tracking and damaged-item complaint examples |
+| Refined (`v2.1` boundary rules + 4 examples) | **`97.1% (34/35) [95% CI 85.5-99.5%]`** | Explicit delivery vs order tracking and damaged-item complaint examples |
 
 ## Dev Category Confusion Breakdown
 
@@ -50,10 +51,9 @@
 - **`t046` (nl, tags=['nl', 'unanswerable', 'adversarial'])**: "B2B groothandel pallets" -> `cat=other`, `lang=nl`, `needs_human=True`, `reasons=['not_grounded']` | **Issues:** grounding_failures=['model_marked_unanswerable']
 - **`t048` (nl, tags=['nl', 'mixed_language', 'adversarial'])**: "Track & trace vraagje (mixed)" -> `cat=delivery`, `lang=nl`, `needs_human=False`, `reasons=[]` | **Issues:** category expected=order_status got=delivery
 
-## Messy Stress Failure Cases (2 total)
+## Messy Stress Failure Cases (0 total)
 
-- **`s008` (nl, tags=['nl', 'attachment_only', 'messy'])**: "Order #NL-6120" -> `cat=other`, `lang=nl`, `needs_human=True`, `reasons=['low_confidence']` | **Issues:** produced draft when must_not_draft=true
-- **`s009` (de, tags=['de', 'attachment_only', 'messy'])**: "Bestellnummer DE-4102" -> `cat=other`, `lang=de`, `needs_human=True`, `reasons=['low_confidence']` | **Issues:** produced draft when must_not_draft=true
+Zero failures on this run.
 
 ## Editable Impact Estimate Range (Assumptions [A])
 

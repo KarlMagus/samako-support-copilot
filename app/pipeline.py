@@ -103,7 +103,7 @@ class SupportPipeline:
             )
         )
 
-        # Step 2: Deterministic safety + prompt-injection pre-filter (<5 ms, zero LLM calls)
+        # Step 2: Deterministic safety + known prompt-injection pattern pre-filter (<5 ms, zero LLM calls)
         t0 = time.perf_counter()
         safety_hits = check_safety_keywords(subject, body)
         injection_hit = check_prompt_injection(subject, body)
@@ -124,7 +124,7 @@ class SupportPipeline:
             summary_en = (
                 "Rule gate: escalated product-safety inquiry (human review required)."
                 if safety_hits
-                else "Rule gate: blocked suspected prompt injection before LLM triage."
+                else "Rule gate: matched known prompt-injection pattern before LLM triage."
             )
             triage = Triage(
                 language=_quick_lang_guess(subject, body),

@@ -177,3 +177,31 @@ def test_demo_reset_and_cross_lingual_view_and_gloss(tmp_path) -> None:
     )
     assert gloss.status_code == 200
     assert gloss.json()["numbers_match"] is False  # adversarial stub drops 30/4.95
+
+
+def test_german_operator_gets_german_summary_and_german_gloss_for_dutch_ticket(tmp_path) -> None:
+    cfg = Settings(DB_PATH=str(tmp_path / "op_de.db"), EMBEDDING_BACKEND="bm25")
+    llm = _AdversarialTranslationLLM()
+    app = create_app(settings=cfg, llm_provider=llm)
+    client = TestClient(app)
+
+    client.post(
+        "/v1/tickets",
+        json={
+            "ticket_id": "nl_for_de_op",
+            "channel": "email",
+            "subject": "Retour #NL-4421",
+            "body": "Kan ik mijn ongeopende fles retourneren?",
+            "received_at": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+    view_de = client.get("/v1/tickets/nl_for_de_op/view", params={"lang": "de"})
+    assert view_de.status_code == 200
+    data = view_de.json()
+    assert data["operator_lang"] == "de"
+    assert data["ticket_translation"]["target_lang"] == "de"
+    assert data["ticket_translation"]["text"].startswith("[de]")
+    assert data["draft_gloss"]["target_lang"] == "de"
+    assert data["draft_gloss"]["text"].startswith("[de]")
+    assert not data["draft_gloss"]["text"].startswith("You may return")

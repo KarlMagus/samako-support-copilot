@@ -68,7 +68,49 @@ def test_llm_failure_escalates_and_ticket_is_idempotent(tmp_path) -> None:
 
     assert first.decision.needs_human is True
     assert "llm_error" in first.decision.reasons
+    assert first.decision.decision_source == "system_error"
     assert first.idempotent_replay is False
     assert second.idempotent_replay is True
     assert second.draft_id == first.draft_id
     assert llm.triage_calls == 1
+
+
+def test_retrieval_error_sets_system_error_source_and_escalates(tmp_path) -> None:
+    db_file = str(tmp_path / "ret_err.db")
+    cfg = Settings(DB_PATH=db_file, EMBEDDING_BACKEND="bm25")
+    store = CopilotStore(db_file)
+
+    class _HappyTriageLLM:
+        def triage(self, subject: str, body: str):
+            return (
+                Triage(language="en", category="delivery", confidence=0.95, safety_flag=False, amount_eur=None),
+                StepMetrics(step="triage", latency_ms=1.0, model="stub"),
+                None,
+            )
+
+        def draft(self, subject: str, body: str, language: str, chunks):
+            return None, StepMetrics(step="draft", latency_ms=1.0, model="stub"), None
+
+        def translate(self, text: str, source_lang: str, target_lang: str, include_summary: bool = False):
+            return None, StepMetrics(step="translate", latency_ms=1.0, model="stub"), None
+
+    class _ExplodingRetriever:
+        chunks = []
+
+        def retrieve(self, query: str, language: str, top_k: int | None = None):
+            raise RuntimeError("index unavailable")
+
+    pipeline = SupportPipeline(cfg, store, _ExplodingRetriever(), _HappyTriageLLM())  # type: ignore[arg-type]
+    res = pipeline.process_ticket(
+        TicketIn(
+            ticket_id="ret_err_1",
+            channel="email",
+            subject="Shipping fees",
+            body="What is the standard shipping fee to Germany?",
+            received_at=datetime.now(timezone.utc),
+        )
+    )
+    assert res.status == "escalated_no_draft"
+    assert res.decision.decision_source == "system_error"
+    assert "retrieval_error" in res.decision.reasons
+    assert res.decision.draft is None

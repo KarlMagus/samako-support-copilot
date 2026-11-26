@@ -11,7 +11,7 @@
 
 ## 0:45 - 1:05 | Safety & Injection Rule Gates
 *(Click `demo_nl_safety` and `demo_en_injection`)*
-"Mixing bleach or prompt-injection attempts never even reach drafting. A deterministic rule gate blocks both before any model call."
+"Mixing bleach or known prompt-injection patterns never even reach drafting. A deterministic rule gate blocks those patterns before any model call."
 
 ## 1:05 - 1:30 | Controlled Eval & Next Step (`eval/report.md`)
 "On a small synthetic and messy stress set, safety recall hit 100% (`7/7` dev, `2/2` stress), boundary examples lifted category accuracy from `74.3%` to `97.1%` (`34/35`), at about `$0.0003` per ticket. Photo-only tickets still need vision support. Next step is checking my assumptions against your real inbox."

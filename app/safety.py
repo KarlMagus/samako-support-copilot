@@ -119,7 +119,7 @@ def check_safety_keywords(subject: str, body: str) -> list[str]:
 
 
 def check_prompt_injection(subject: str, body: str) -> bool:
-    """Detect common prompt-injection attempts inside untrusted ticket text."""
+    """Detect known prompt-injection patterns inside untrusted ticket text."""
     folded = fold_for_matching(f"{subject} {body}")
     return any(p.search(folded) for p in _INJECTION_PATTERNS)
 
@@ -172,6 +172,7 @@ def evaluate_policy(
         "legal_or_press",
         "high_amount",
         "other_language",
+        "low_confidence",
     }
     allow_draft = not any(r in hard_block_reasons for r in deduped)
     return needs_human, deduped, allow_draft
