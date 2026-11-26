@@ -3,289 +3,692 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Samako Support Copilot - Cross-Lingual Approval Console (Dry-Run)</title>
+  <title>Samako Support Copilot - Cross-Lingual Approval Console</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F5F9;
+      --border: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text: #0F172A;
+      --muted: #475569;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --on-primary: #FFFFFF;
+      --ok-bg: #DCFCE7;
+      --ok-text: #166534;
+      --ok-border: #86EFAC;
+      --warn-bg: #FEF3C7;
+      --warn-text: #92400E;
+      --warn-border: #FCD34D;
+      --danger-bg: #FEE2E2;
+      --danger-text: #991B1B;
+      --danger-border: #FCA5A5;
+      --rule-bg: #E0E7FF;
+      --rule-text: #3730A3;
+      --rule-border: #A5B4FC;
+      --info-bg: #DBEAFE;
+      --info-text: #1E40AF;
+      --info-border: #93C5FD;
     }
+
     * { box-sizing: border-box; }
-    body {
+
+    html, body {
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
+      padding: 0;
+      height: 100%;
       background: var(--bg);
       color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      overflow: hidden;
     }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     header {
-      padding: 10px 18px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-height: 58px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .op-lang-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    button:hover:not(:disabled), select:hover {
+      background: var(--surface-subtle);
+      border-color: var(--primary);
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    button.danger {
+      background: var(--surface);
+      border-color: #DC2626;
+      color: #991B1B;
+      font-weight: 600;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    button:disabled, button[aria-disabled="true"] {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: var(--surface-subtle);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge svg, button svg, .banner svg {
+      flex-shrink: 0;
+    }
+
+    .badge.neutral { background: var(--surface-subtle); color: var(--text); border-color: var(--border); }
+    .badge.info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .badge.danger { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+    .badge.rule { background: var(--rule-bg); color: var(--rule-text); border-color: var(--rule-border); }
+    .badge.sys { background: #991B1B; color: #FFFFFF; border-color: #7F1D1D; }
+
+    main {
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .filters {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--surface-subtle);
+    }
+
+    .filter-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      border-color: var(--border);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    .queue {
+      overflow-y: auto;
+      flex: 1;
+      padding: 4px 0;
+    }
+
+    .queue-item {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      border-radius: 0;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .queue-item:hover {
+      background: var(--surface-subtle);
+    }
+
+    .queue-item.selected {
+      background: #EFF6FF;
+      border-left-color: var(--primary);
+    }
+
+    .queue-item .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .queue-item .subject {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .queue-item .meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    section.detail {
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      background: #0b1220;
+      margin-bottom: 10px;
     }
-    header h1 { font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      background: #1e3a5f;
-      color: var(--accent);
-      margin-right: 4px;
-    }
-    .badge.danger { background: #450a0a; color: #fca5a5; }
-    .badge.warn { background: #451a03; color: #fcd34d; }
-    .badge.ok { background: #052e16; color: #86efac; }
-    .badge.rule { background: #312e81; color: #c7d2fe; }
-    .badge.sys { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
-    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    select, button {
-      background: #334155;
-      color: var(--text);
-      border: 1px solid #475569;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
+
+    .card-title {
+      margin: 0;
       font-size: 12px;
-    }
-    button:hover, select:hover { border-color: var(--accent); }
-    button.primary { background: #0284c7; border-color: #0369a1; }
-    button.danger { background: #991b1b; border-color: #b91c1c; }
-    main {
-      display: grid;
-      grid-template-columns: 350px 1fr;
-      flex: 1;
-      overflow: hidden;
-    }
-    aside {
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .filters {
-      padding: 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .filters button.active { background: #0284c7; border-color: #38bdf8; }
-    .queue { overflow-y: auto; flex: 1; }
-    .queue-item {
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .queue-item:hover, .queue-item.selected { background: #1e293b; }
-    .queue-item .subject { font-size: 13px; font-weight: 600; margin: 6px 0 4px; }
-    .queue-item .meta { font-size: 11px; color: var(--muted); }
-    section.detail {
-      padding: 18px 22px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-    }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 12px;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
+    }
+
+    .summary-strip {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .sub-panel {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .sub-panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
     }
-    .summary-bar {
-      background: #0b1220;
-      border-left: 3px solid var(--accent);
-      padding: 8px 10px;
-      border-radius: 4px;
-      font-size: 13px;
-      margin-bottom: 10px;
-    }
-    details.translation-box {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-    details.translation-box summary {
-      cursor: pointer;
-      font-weight: 600;
+
+    .sub-panel-label {
       font-size: 12px;
-      color: var(--accent);
+      font-weight: 600;
+      color: var(--muted);
     }
-    .gloss-box {
-      margin-top: 10px;
-      background: #0f172a;
+
+    .prose-block {
+      margin: 0;
+      white-space: pre-wrap;
+      font-size: 14px;
+      color: var(--text);
+      max-width: 78ch;
+    }
+
+    .reasons-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 128px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .gloss-panel {
+      margin-top: 12px;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
+      border-left: 4px solid #64748B;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .manual-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-left: 4px solid #D97706;
+      border-radius: 6px;
+      padding: 12px 14px;
+      color: #78350F;
+    }
+
+    .manual-box.rule {
+      background: #EEF2FF;
+      border-color: var(--rule-border);
+      border-left-color: #4338CA;
+      color: #1E1B4B;
+    }
+
+    .manual-box.sys {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      border-left-color: #DC2626;
+      color: #7F1D1D;
+    }
+
+    .banner {
       border-radius: 6px;
       padding: 10px 12px;
       font-size: 13px;
-    }
-    .gloss-header {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
-      margin-bottom: 6px;
-      font-size: 11px;
-      color: var(--muted);
+      border: 1px solid transparent;
     }
-    textarea {
-      width: 100%;
-      min-height: 130px;
-      background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--border);
+
+    .banner.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .banner.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .parity-inline-warn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      padding: 6px 10px;
       border-radius: 6px;
-      padding: 10px;
-      font-family: inherit;
-      font-size: 14px;
-      line-height: 1.5;
+      font-size: 12.5px;
+      font-weight: 600;
     }
+
+    .disabled-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .citations-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
     .chunk {
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 10px;
+      padding: 12px;
       margin-bottom: 8px;
-      background: #0f172a;
-      font-size: 13px;
+      background: var(--surface-subtle);
+      font-size: 13.5px;
     }
-    .chunk.highlighted { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    mark { background: #0284c7; color: #fff; padding: 1px 3px; border-radius: 3px; }
-    .error-box {
-      background: #450a0a;
-      border: 1px solid #ef4444;
-      color: #fecaca;
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 13px;
+
+    .chunk.highlighted {
+      background: #EFF6FF;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
     }
+
+    .chunk-title {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    mark {
+      background: #FDE047;
+      color: #0F172A;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
     pre {
-      background: #0b1220;
-      padding: 10px;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 12px;
       border-radius: 6px;
       overflow-x: auto;
-      font-size: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
       margin: 0;
     }
-    .footer-metrics { font-size: 12px; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
+
+    .footer-metrics {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+    }
+
+    .skeleton-line {
+      height: 16px;
+      border-radius: 4px;
+      background: #E2E8F0;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>
-      Samako Support Copilot
-      <span class="badge ok">DRY-RUN ONLY</span>
-    </h1>
+    <div class="brand">
+      <h1>Samako Support Copilot</h1>
+      <span class="badge ok">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        DRY-RUN ONLY
+      </span>
+    </div>
+
     <div class="toolbar">
-      <label style="font-size:12px; color:var(--muted);">
-        Operator Lang:
-        <select id="op-lang" onchange="changeOperatorLang(this.value)">
+      <label class="op-lang-label" for="op-lang">
+        Operator Lang
+        <select id="op-lang" aria-label="Operator display language" onchange="changeOperatorLang(this.value)">
           <option value="en">EN</option>
           <option value="nl">NL</option>
           <option value="de">DE</option>
         </select>
       </label>
-      <button onclick="sendSample('nl_return')">+ NL Return</button>
-      <button onclick="sendSample('de_marble')">+ DE Marble</button>
-      <button onclick="sendSample('nl_safety')">+ NL Safety</button>
-      <button onclick="sendSample('en_injection')">+ Prompt Injection</button>
-      <button class="primary" onclick="resetDemo()">Reset Demo Queue</button>
-      <button onclick="loadQueue()">Refresh</button>
+      <button type="button" onclick="sendSample('nl_return')">+ NL Return</button>
+      <button type="button" onclick="sendSample('de_marble')">+ DE Marble</button>
+      <button type="button" onclick="sendSample('nl_safety')">+ NL Safety</button>
+      <button type="button" onclick="sendSample('en_injection')">+ Rule Gate Demo</button>
+      <button type="button" class="primary" onclick="resetDemo()">Reset Demo Queue</button>
+      <button type="button" onclick="loadQueue()">Refresh</button>
     </div>
   </header>
 
+  <div id="live-status" class="sr-only" role="status" aria-atomic="true"></div>
+
   <main>
-    <aside>
-      <div class="filters">
-        <button id="f-all" class="active" onclick="setFilter('all')">All</button>
-        <button id="f-pending" onclick="setFilter('pending')">Pending</button>
-        <button id="f-escalated_no_draft" onclick="setFilter('escalated_no_draft')">Escalated</button>
-        <button id="f-approved" onclick="setFilter('approved')">Approved</button>
+    <aside aria-label="Ticket queue">
+      <div class="filters" role="group" aria-label="Filter queue by status">
+        <button type="button" id="f-all" class="filter-btn" aria-pressed="true" onclick="setFilter('all')">All (0)</button>
+        <button type="button" id="f-pending" class="filter-btn" aria-pressed="false" onclick="setFilter('pending')">Draft Ready (0)</button>
+        <button type="button" id="f-escalated_no_draft" class="filter-btn" aria-pressed="false" onclick="setFilter('escalated_no_draft')">Escalated (0)</button>
+        <button type="button" id="f-approved" class="filter-btn" aria-pressed="false" onclick="setFilter('approved')">Approved (0)</button>
+        <button type="button" id="f-rejected" class="filter-btn" aria-pressed="false" onclick="setFilter('rejected')">Rejected (0)</button>
       </div>
-      <div class="queue" id="queue"></div>
+      <div class="queue" id="queue" role="listbox" aria-label="Support tickets"></div>
     </aside>
 
-    <section class="detail" id="detail">
-      <div class="card">Select a ticket or click <strong>Reset Demo Queue</strong> to populate clean multilingual examples.</div>
+    <section class="detail" id="detail" aria-live="polite">
+      <div class="card">Loading queue...</div>
     </section>
   </main>
 
   <script>
-    let currentFilter = 'all';
-    let currentItems = [];
-    let selectedId = null;
-    let selectedTicketId = null;
-    let activeChunkId = null;
-    let opLang = localStorage.getItem('samako_op_lang') || 'en';
-    document.getElementById('op-lang').value = opLang;
+    const ICONS = {
+      shield: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+      flag: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+      alert: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      draft: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+      check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+      x: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+    };
 
     const UI_STRINGS = {
       en: {
-        summaryLabel: 'Operator Summary',
-        translationLabel: 'Machine translation (display-only, never affects routing)',
-        originalLabel: 'Original customer message',
-        draftTitle: 'Customer-Language Draft',
-        glossLabel: 'Back-translation gloss (machine translation, may contain errors)',
+        summaryHeading: '1. Operator Summary',
+        ticketHeading: '2. Ticket Message',
+        machineTransLabel: 'Machine translation (display-only, never affects routing)',
+        originalLabel: 'Original customer text',
+        showOriginal: 'Show original text',
+        showTranslation: 'Show machine translation',
+        draftHeading: '3. Customer-Language Draft',
+        handleManuallyTitle: 'Handle manually - no automated draft produced',
+        handleManuallyBody: 'Review the summary and customer text above, then reply directly in your helpdesk.',
+        glossHeading: '4. Back-Translation Gloss',
+        glossDisclaimer: 'Machine back-translation (may contain errors)',
+        sourcesHeading: '5. Grounding Sources',
+        noSources: 'No knowledge-base chunks retrieved (short-circuited by pre-filter or policy gate).',
         refreshGloss: 'Refresh Gloss',
+        saveEdit: 'Save Edit',
+        approveBtn: 'Approve (Dry-Run)',
+        rejectBtn: 'Reject',
+        dryRunPanelTitle: 'Not sent: dry run outbound payload',
         numOk: 'Numbers & order IDs verified',
-        numBad: 'Number/ID mismatch detected',
-        reasonsLabel: 'Decision reasons',
+        numBad: 'Number/ID parity mismatch',
+        parityWarningNextToApprove: 'Check before approving: number or order-ID mismatch detected',
+        reasonsLabel: 'Reasons',
         ruleGate: 'Rule gate',
-        sysError: 'System / API Error (not a safety decision)'
+        policyEsc: 'Policy escalation',
+        sysError: 'System error',
+        draftReady: 'Draft ready',
+        approved: 'Approved',
+        rejected: 'Rejected',
+        sysBannerTitle: 'System / API Error (not a safety decision)',
+        approveDisabledNotPending: 'Disabled: draft is no longer pending.',
+        approveDisabledEmpty: 'Disabled: reply text cannot be empty.',
+        approveDisabledGrounding: 'Disabled: failed deterministic grounding check.'
       },
       nl: {
-        summaryLabel: 'Samenvatting voor medewerker',
-        translationLabel: 'Machinevertaling (alleen ter weergave, geen invloed op routering)',
+        summaryHeading: '1. Samenvatting voor medewerker',
+        ticketHeading: '2. Klantbericht',
+        machineTransLabel: 'Machinevertaling (alleen ter weergave, geen invloed op routering)',
         originalLabel: 'Origineel klantbericht',
-        draftTitle: 'Concept in klanttaal',
-        glossLabel: 'Terugvertaling (machinevertaling, kan fouten bevatten)',
+        showOriginal: 'Toon origineel',
+        showTranslation: 'Toon machinevertaling',
+        draftHeading: '3. Concept in klanttaal',
+        handleManuallyTitle: 'Handmatig afhandelen - geen automatisch concept aangemaakt',
+        handleManuallyBody: 'Bekijk de samenvatting en het klantbericht hierboven en antwoord handmatig in de helpdesk.',
+        glossHeading: '4. Terugvertaling',
+        glossDisclaimer: 'Machine-terugvertaling (kan fouten bevatten)',
+        sourcesHeading: '5. Bronnen uit kennisbank',
+        noSources: 'Geen kennisbankfragmenten opgehaald (vroegtijdig gestopt door regelfilter of beleid).',
         refreshGloss: 'Ververs terugvertaling',
-        numOk: 'Cijfers en ordernummers geverifieerd',
-        numBad: 'Afwijking in cijfers/ordernummer',
-        reasonsLabel: 'Beslisredenen',
+        saveEdit: 'Wijziging opslaan',
+        approveBtn: 'Goedkeuren (Dry-Run)',
+        rejectBtn: 'Afwijzen',
+        dryRunPanelTitle: 'Niet verzonden: dry-run uitgaand bericht',
+        numOk: 'Cijfers & ordernummers gelijk',
+        numBad: 'Cijfer-/ordernummer-afwijking',
+        parityWarningNextToApprove: 'Controleer voor goedkeuring: afwijking in cijfers of ordernummer',
+        reasonsLabel: 'Redenen',
         ruleGate: 'Regelfilter',
-        sysError: 'Systeem- / API-fout (geen veiligheidsbesluit)'
+        policyEsc: 'Beleidsescalatie',
+        sysError: 'Systeemfout',
+        draftReady: 'Concept klaar',
+        approved: 'Goedgekeurd',
+        rejected: 'Afgewezen',
+        sysBannerTitle: 'Systeem- / API-fout (geen veiligheidsbesluit)',
+        approveDisabledNotPending: 'Uitgeschakeld: concept staat niet meer open.',
+        approveDisabledEmpty: 'Uitgeschakeld: antwoord mag niet leeg zijn.',
+        approveDisabledGrounding: 'Uitgeschakeld: onderbouwingscheck mislukt.'
       },
       de: {
-        summaryLabel: 'Zusammenfassung fur Mitarbeiter',
-        translationLabel: 'Maschinelle Ubersetzung (nur Anzeige, kein Einfluss auf Routing)',
+        summaryHeading: '1. Zusammenfassung fur Mitarbeiter',
+        ticketHeading: '2. Kundennachricht',
+        machineTransLabel: 'Maschinelle Ubersetzung (nur Anzeige, kein Einfluss auf Routing)',
         originalLabel: 'Original-Kundennachricht',
-        draftTitle: 'Entwurf in Kundensprache',
-        glossLabel: 'Ruckubersetzung (maschinell, kann Fehler enthalten)',
+        showOriginal: 'Original anzeigen',
+        showTranslation: 'Maschinenubersetzung anzeigen',
+        draftHeading: '3. Entwurf in Kundensprache',
+        handleManuallyTitle: 'Manuell bearbeiten - kein automatischer Entwurf erstellt',
+        handleManuallyBody: 'Prufen Sie Zusammenfassung und Kundentext oben und antworten Sie direkt im Helpdesk.',
+        glossHeading: '4. Ruckubersetzung',
+        glossDisclaimer: 'Maschinelle Ruckubersetzung (kann Fehler enthalten)',
+        sourcesHeading: '5. Wissensdatenbank-Quellen',
+        noSources: 'Keine Quellen abgerufen (vorzeitig durch Regelwerk oder Richtlinie gestoppt).',
         refreshGloss: 'Ruckubersetzung aktualisieren',
-        numOk: 'Zahlen und Bestellnummern gepruft',
+        saveEdit: 'Entwurf speichern',
+        approveBtn: 'Freigeben (Dry-Run)',
+        rejectBtn: 'Ablehnen',
+        dryRunPanelTitle: 'Nicht gesendet: Dry-Run-Ausgangsnachricht',
+        numOk: 'Zahlen & Bestellnummern bestatigt',
         numBad: 'Abweichung bei Zahlen/Bestellnummer',
-        reasonsLabel: 'Entscheidungsgrunde',
+        parityWarningNextToApprove: 'Vor Freigabe prufen: Abweichung bei Zahlen oder Bestellnummer',
+        reasonsLabel: 'Grunde',
         ruleGate: 'Regelwerk',
-        sysError: 'System- / API-Fehler (keine Sicherheitsentscheidung)'
+        policyEsc: 'Richtlinien-Eskalation',
+        sysError: 'Systemfehler',
+        draftReady: 'Entwurf bereit',
+        approved: 'Freigegeben',
+        rejected: 'Abgelehnt',
+        sysBannerTitle: 'System- / API-Fehler (keine Sicherheitsentscheidung)',
+        approveDisabledNotPending: 'Deaktiviert: Entwurf ist nicht mehr offen.',
+        approveDisabledEmpty: 'Deaktiviert: Antwort darf nicht leer sein.',
+        approveDisabledGrounding: 'Deaktiviert: Quellenprufung fehlgeschlagen.'
       }
     };
 
@@ -316,19 +719,451 @@
       }
     };
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramLang = urlParams.get('lang');
+    const paramTicket = urlParams.get('ticket');
+    const paramCite = urlParams.get('cite');
+
+    let opLang = ['en', 'nl', 'de'].includes(paramLang)
+      ? paramLang
+      : (localStorage.getItem('samako_op_lang') || 'en');
+    document.getElementById('op-lang').value = opLang;
+
+    let currentFilter = 'all';
+    let allItems = [];
+    let selectedTicketId = paramTicket || null;
+    let activeChunkId = null;
+    let showOriginalTicket = false;
+    let latestView = null;
+    let autoCiteApplied = false;
+
+    function announce(msg) {
+      document.getElementById('live-status').textContent = msg;
+    }
+
     function changeOperatorLang(lang) {
       opLang = lang;
       localStorage.setItem('samako_op_lang', lang);
+      renderFilterButtons();
       renderQueue();
       if (selectedTicketId) loadTicketView(selectedTicketId);
+      announce(`Operator language switched to ${lang.toUpperCase()}`);
+    }
+
+    function stateBadge(item, ui) {
+      if (item.status === 'approved') {
+        return `<span class="badge ok">${ICONS.check} ${ui.approved}</span>`;
+      }
+      if (item.status === 'rejected') {
+        return `<span class="badge danger">${ICONS.x} ${ui.rejected}</span>`;
+      }
+      if (item.decision_source === 'system_error') {
+        return `<span class="badge sys">${ICONS.alert} ${ui.sysError}</span>`;
+      }
+      if (item.decision_source === 'rule_gate') {
+        return `<span class="badge rule">${ICONS.shield} ${ui.ruleGate}</span>`;
+      }
+      if (item.status === 'escalated_no_draft' || item.needs_human) {
+        return `<span class="badge warn">${ICONS.flag} ${ui.policyEsc}</span>`;
+      }
+      return `<span class="badge info">${ICONS.draft} ${ui.draftReady}</span>`;
+    }
+
+    function renderFilterButtons() {
+      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
+      const counts = {
+        all: allItems.length,
+        pending: allItems.filter(i => i.status === 'pending').length,
+        escalated_no_draft: allItems.filter(i => i.status === 'escalated_no_draft').length,
+        approved: allItems.filter(i => i.status === 'approved').length,
+        rejected: allItems.filter(i => i.status === 'rejected').length,
+      };
+      const labels = {
+        all: `All (${counts.all})`,
+        pending: `${ui.draftReady} (${counts.pending})`,
+        escalated_no_draft: `Escalated (${counts.escalated_no_draft})`,
+        approved: `${ui.approved} (${counts.approved})`,
+        rejected: `${ui.rejected} (${counts.rejected})`,
+      };
+      for (const key of Object.keys(labels)) {
+        const btn = document.getElementById(`f-${key}`);
+        if (!btn) continue;
+        btn.textContent = labels[key];
+        btn.setAttribute('aria-pressed', String(currentFilter === key));
+      }
+    }
+
+    function filteredItems() {
+      const sorted = [...allItems].sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+      if (currentFilter === 'all') return sorted;
+      return sorted.filter(i => i.status === currentFilter);
+    }
+
+    function setFilter(status) {
+      currentFilter = status;
+      renderFilterButtons();
+      const visible = filteredItems();
+      if (visible.length && !visible.some(i => i.ticket_id === selectedTicketId)) {
+        selectedTicketId = visible[0].ticket_id;
+        showOriginalTicket = false;
+        activeChunkId = null;
+      }
+      renderQueue();
+      if (visible.length) {
+        loadTicketView(selectedTicketId);
+      } else {
+        document.getElementById('detail').innerHTML = '<div class="card">No tickets match this filter.</div>';
+      }
+    }
+
+    function renderLoadingDetail() {
+      const detail = document.getElementById('detail');
+      detail.setAttribute('aria-busy', 'true');
+      detail.innerHTML = `
+        <div class="card">
+          <div class="skeleton-line" style="width:38%;"></div>
+          <div class="skeleton-line" style="width:90%;"></div>
+          <div class="skeleton-line" style="width:72%;"></div>
+        </div>
+        <div class="card">
+          <div class="skeleton-line" style="width:32%;"></div>
+          <div class="skeleton-line" style="width:96%; height:96px;"></div>
+        </div>
+      `;
+    }
+
+    async function loadQueue() {
+      try {
+        const res = await fetch('/v1/drafts?status=all');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        allItems = await res.json();
+        renderFilterButtons();
+        const visible = filteredItems();
+        if (!visible.length) {
+          document.getElementById('queue').innerHTML = '<div style="padding:14px; color:var(--muted);">Queue is empty.</div>';
+          document.getElementById('detail').innerHTML = '<div class="card">No tickets in queue. Click <strong>Reset Demo Queue</strong> above to load sample scenarios.</div>';
+          return;
+        }
+        if (!selectedTicketId || !visible.some(i => i.ticket_id === selectedTicketId)) {
+          selectedTicketId = visible[0].ticket_id;
+        }
+        renderQueue();
+        await loadTicketView(selectedTicketId);
+      } catch (err) {
+        document.getElementById('detail').innerHTML = `<div class="banner danger">${ICONS.alert}<span>Failed to load queue: ${escapeHtml(err.message)}</span></div>`;
+      }
+    }
+
+    function renderQueue() {
+      const q = document.getElementById('queue');
+      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
+      const visible = filteredItems();
+      q.innerHTML = '';
+      if (!visible.length) {
+        q.innerHTML = '<div style="padding:14px; color:var(--muted);">No tickets in this filter.</div>';
+        return;
+      }
+      visible.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'queue-item' + (item.ticket_id === selectedTicketId ? ' selected' : '');
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', String(item.ticket_id === selectedTicketId));
+        btn.onclick = () => {
+          selectedTicketId = item.ticket_id;
+          showOriginalTicket = false;
+          activeChunkId = null;
+          renderQueue();
+          loadTicketView(item.ticket_id);
+        };
+        btn.onkeydown = (e) => {
+          if (e.key === 'ArrowDown' && idx + 1 < visible.length) {
+            e.preventDefault();
+            q.children[idx + 1].click();
+            q.children[idx + 1].focus();
+          } else if (e.key === 'ArrowUp' && idx > 0) {
+            e.preventDefault();
+            q.children[idx - 1].click();
+            q.children[idx - 1].focus();
+          }
+        };
+        const confText = item.decision_source === 'rule_gate'
+          ? ui.ruleGate
+          : item.decision_source === 'system_error'
+            ? ui.sysError
+            : `conf ${(item.confidence * 100).toFixed(0)}%`;
+
+        btn.innerHTML = `
+          <div class="badges-row">
+            <span class="badge neutral">${escapeHtml(item.language.toUpperCase())}</span>
+            <span class="badge neutral">${escapeHtml(item.category)}</span>
+            ${stateBadge(item, ui)}
+          </div>
+          <div class="subject">${escapeHtml(item.subject)}</div>
+          <div class="meta">${escapeHtml(item.channel)} | ${escapeHtml(confText)}</div>
+        `;
+        q.appendChild(btn);
+      });
+    }
+
+    async function loadTicketView(ticketId, errorHtml = '') {
+      renderLoadingDetail();
+      try {
+        const res = await fetch(`/v1/tickets/${encodeURIComponent(ticketId)}/view?lang=${encodeURIComponent(opLang)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        latestView = await res.json();
+        if (paramCite !== null && !autoCiteApplied && latestView.draft.citations.length > Number(paramCite)) {
+          activeChunkId = latestView.draft.citations[Number(paramCite)].chunk_id;
+          autoCiteApplied = true;
+        }
+        renderView(latestView, errorHtml);
+      } catch (err) {
+        const detail = document.getElementById('detail');
+        detail.removeAttribute('aria-busy');
+        detail.innerHTML = `<div class="banner danger">${ICONS.alert}<span>Failed to load ticket view: ${escapeHtml(err.message)}</span></div>`;
+      }
+    }
+
+    function parityBadge(record, ui) {
+      if (!record) return '';
+      if (record.numbers_match) {
+        return `<span class="badge ok">${ICONS.check} ${ui.numOk}</span>`;
+      }
+      const list = (record.mismatched_tokens || []).join(', ');
+      return `<span class="badge warn">${ICONS.alert} ${ui.numBad}: ${escapeHtml(list)}</span>`;
+    }
+
+    function computeApproveState(item, replyVal, ui) {
+      if (item.status !== 'pending') {
+        return { enabled: false, reason: ui.approveDisabledNotPending };
+      }
+      if (!replyVal.trim()) {
+        return { enabled: false, reason: ui.approveDisabledEmpty };
+      }
+      if (item.grounding_failures && item.grounding_failures.length > 0) {
+        return { enabled: false, reason: `${ui.approveDisabledGrounding} (${item.grounding_failures.join(', ')})` };
+      }
+      return { enabled: true, reason: '' };
+    }
+
+    function renderView(view, errorHtml = '') {
+      const detail = document.getElementById('detail');
+      detail.removeAttribute('aria-busy');
+      const item = view.draft;
+      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
+      const replyVal = item.edited_reply ?? item.original_reply ?? '';
+      const isSysErr = item.decision_source === 'system_error';
+      const isRuleGate = item.decision_source === 'rule_gate';
+      const sameLang = item.language === opLang;
+
+      const sysBanner = isSysErr
+        ? `<div class="banner danger">${ICONS.alert}<div><strong>${ui.sysBannerTitle}</strong>: ${escapeHtml((item.grounding_failures || []).join(' | '))}</div></div>`
+        : '';
+
+      const reasonsHtml = (view.reason_labels && view.reason_labels.length)
+        ? view.reason_labels.map(r => `<span class="badge ${isSysErr ? 'sys' : isRuleGate ? 'rule' : 'warn'}">${escapeHtml(r)}</span>`).join('')
+        : `<span class="badge ok">${ICONS.check} ${ui.draftReady}</span>`;
+
+      // 2. Translated ticket vs original toggle
+      let ticketTextSection = '';
+      if (sameLang || !view.ticket_translation) {
+        ticketTextSection = `
+          <div class="sub-panel">
+            <div class="sub-panel-header">
+              <span class="sub-panel-label">${ui.originalLabel} (${escapeHtml(item.language.toUpperCase())})</span>
+            </div>
+            <p class="prose-block"><strong>${escapeHtml(item.subject)}</strong>\n\n${escapeHtml(item.body)}</p>
+          </div>
+        `;
+      } else if (showOriginalTicket) {
+        ticketTextSection = `
+          <div class="sub-panel">
+            <div class="sub-panel-header">
+              <span class="sub-panel-label">${ui.originalLabel} (${escapeHtml(item.language.toUpperCase())})</span>
+              <button type="button" onclick="toggleOriginal()">${ui.showTranslation}</button>
+            </div>
+            <p class="prose-block"><strong>${escapeHtml(item.subject)}</strong>\n\n${escapeHtml(item.body)}</p>
+          </div>
+        `;
+      } else {
+        ticketTextSection = `
+          <div class="sub-panel">
+            <div class="sub-panel-header">
+              <span class="sub-panel-label" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">${ui.machineTransLabel} ${parityBadge(view.ticket_translation, ui)}</span>
+              <button type="button" onclick="toggleOriginal()">${ui.showOriginal}</button>
+            </div>
+            <p class="prose-block">${escapeHtml(view.ticket_translation.text)}</p>
+          </div>
+        `;
+      }
+
+      // 3 & 4. Draft + Gloss directly beneath
+      let draftAndGlossHtml = '';
+      if (item.status === 'escalated_no_draft') {
+        const boxClass = isSysErr ? 'sys' : isRuleGate ? 'rule' : '';
+        draftAndGlossHtml = `
+          <div class="manual-box ${boxClass}">
+            <div style="font-weight:700; display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+              ${isSysErr ? ICONS.alert : isRuleGate ? ICONS.shield : ICONS.flag}
+              <span>${ui.handleManuallyTitle}</span>
+            </div>
+            <div style="margin-bottom:8px;">${reasonsHtml}</div>
+            <div style="font-size:13px;">${ui.handleManuallyBody}</div>
+          </div>
+        `;
+      } else {
+        const glossHtml = (!sameLang && view.draft_gloss) ? `
+          <div class="gloss-panel" id="gloss-container">
+            <div class="sub-panel-header">
+              <span class="sub-panel-label">${ui.glossHeading} (${opLang.toUpperCase()}) &middot; ${ui.glossDisclaimer}</span>
+              <span id="gloss-parity">${parityBadge(view.draft_gloss, ui)}</span>
+            </div>
+            <p class="prose-block" id="gloss-text">${escapeHtml(view.draft_gloss.text)}</p>
+          </div>
+        ` : '';
+
+        const approveState = computeApproveState(item, replyVal, ui);
+        const ticketParityBad = view.ticket_translation && !view.ticket_translation.numbers_match;
+        const glossParityBad = view.draft_gloss && !view.draft_gloss.numbers_match;
+        const parityWarnHtml = (ticketParityBad || glossParityBad)
+          ? `<span class="parity-inline-warn">${ICONS.alert} ${ui.parityWarningNextToApprove}</span>`
+          : '';
+
+        const disabledNoteHtml = !approveState.enabled
+          ? `<span id="approve-disabled-reason" class="disabled-hint">${escapeHtml(approveState.reason)}</span>`
+          : '<span id="approve-disabled-reason" class="disabled-hint"></span>';
+
+        draftAndGlossHtml = `
+          <label for="reply-box" class="sr-only">${ui.draftHeading}</label>
+          <textarea id="reply-box" oninput="onReplyInput()">${escapeHtml(replyVal)}</textarea>
+          ${glossHtml}
+          <div class="action-bar">
+            ${!sameLang ? `<button type="button" onclick="refreshGloss('${item.draft_id}', '${item.language}')">${ui.refreshGloss}</button>` : ''}
+            <button type="button" id="btn-save" ${item.status !== 'pending' ? 'disabled aria-disabled="true"' : ''} onclick="saveEdit('${item.draft_id}')">${ui.saveEdit}</button>
+            <button type="button" id="btn-approve" class="primary" ${approveState.enabled ? '' : 'disabled aria-disabled="true"'} onclick="approveDraft('${item.draft_id}')">${ICONS.check} ${ui.approveBtn}</button>
+            ${parityWarnHtml}
+            ${disabledNoteHtml}
+            <button type="button" id="btn-reject" class="danger" ${item.status !== 'pending' ? 'disabled aria-disabled="true"' : ''} onclick="rejectDraft('${item.draft_id}')">${ICONS.x} ${ui.rejectBtn}</button>
+          </div>
+        `;
+      }
+
+      // 5. Sources with titles + highlighted quote spans (deduplicate chips by chunk_id)
+      const uniqueChunkIds = [];
+      for (const c of item.citations) {
+        if (!uniqueChunkIds.includes(c.chunk_id)) uniqueChunkIds.push(c.chunk_id);
+      }
+      const citationsHtml = uniqueChunkIds.length
+        ? `<div class="citations-bar">${uniqueChunkIds.map(cid => {
+            const matched = item.retrieved_chunks.find(ch => ch.chunk_id === cid);
+            const title = matched ? matched.title : cid;
+            return `<button type="button" onclick="highlightChunk('${escapeAttr(cid)}')">${escapeHtml(title)} (${escapeHtml(cid)})</button>`;
+          }).join('')}</div>`
+        : '';
+
+      const chunksHtml = item.retrieved_chunks.length
+        ? item.retrieved_chunks.map(ch => {
+            const matchingCits = item.citations.filter(c => c.chunk_id === ch.chunk_id);
+            let bodyHtml = escapeHtml(ch.text);
+            for (const cit of matchingCits) {
+              const escQuote = escapeHtml(cit.quote);
+              bodyHtml = bodyHtml.replace(escQuote, `<mark>${escQuote}</mark>`);
+            }
+            return `
+              <div class="chunk ${activeChunkId === ch.chunk_id ? 'highlighted' : ''}" id="chunk-${escapeAttr(ch.chunk_id)}">
+                <div style="margin-bottom:4px;">
+                  <span class="chunk-title">${escapeHtml(ch.title)}</span>
+                  <span style="color:var(--muted); font-size:12px;"> &middot; ${escapeHtml(ch.chunk_id)} (score ${ch.score.toFixed(4)})</span>
+                </div>
+                <div>${bodyHtml}</div>
+              </div>
+            `;
+          }).join('')
+        : `<div style="color:var(--muted);">${ui.noSources}</div>`;
+
+      const outboundHtml = item.outbound_payload ? `
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">${ui.dryRunPanelTitle}</h2>
+            <span class="badge ok">${ICONS.shield} executed_network_send: false</span>
+          </div>
+          <pre>${escapeHtml(JSON.stringify(item.outbound_payload, null, 2))}</pre>
+        </div>
+      ` : '';
+
+      detail.innerHTML = `
+        ${errorHtml}
+        ${sysBanner}
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">${ui.summaryHeading} &amp; ${ui.ticketHeading}</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <span class="badge neutral">${escapeHtml(item.ticket_id)}</span>
+              <span class="badge neutral">${escapeHtml(item.language.toUpperCase())} &rarr; ${opLang.toUpperCase()}</span>
+              ${stateBadge(item, ui)}
+            </div>
+          </div>
+          <div class="summary-strip"><strong>${ui.summaryHeading}:</strong> ${escapeHtml(view.summary)}</div>
+          ${ticketTextSection}
+          <div class="reasons-row"><span style="font-size:12px; color:var(--muted); font-weight:600;">${ui.reasonsLabel}:</span> ${reasonsHtml}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">${ui.draftHeading} (${escapeHtml(item.language.toUpperCase())})</h2>
+            <span class="badge neutral">${escapeHtml(item.status)}</span>
+          </div>
+          ${draftAndGlossHtml}
+        </div>
+
+        ${outboundHtml}
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">${ui.sourcesHeading}</h2>
+          </div>
+          ${citationsHtml}
+          ${chunksHtml}
+        </div>
+
+        <div class="footer-metrics">
+          <span><strong>Model latency:</strong> ${item.metrics.total_model_latency_ms} ms</span>
+          <span><strong>Wall-clock:</strong> ${item.metrics.total_latency_ms} ms</span>
+          <span><strong>Tokens:</strong> ${item.metrics.total_input_tokens} in / ${item.metrics.total_output_tokens} out</span>
+          <span><strong>Est. cost:</strong> $${item.metrics.total_cost_usd.toFixed(6)}</span>
+        </div>
+      `;
+    }
+
+    function toggleOriginal() {
+      showOriginalTicket = !showOriginalTicket;
+      if (latestView) renderView(latestView);
+    }
+
+    function onReplyInput() {
+      if (!latestView) return;
+      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
+      const box = document.getElementById('reply-box');
+      const btn = document.getElementById('btn-approve');
+      const hint = document.getElementById('approve-disabled-reason');
+      if (!box || !btn || !hint) return;
+      const state = computeApproveState(latestView.draft, box.value, ui);
+      btn.disabled = !state.enabled;
+      btn.setAttribute('aria-disabled', String(!state.enabled));
+      hint.textContent = state.enabled ? '' : state.reason;
     }
 
     async function resetDemo() {
+      announce('Resetting demo queue...');
       const res = await fetch('/v1/demo/reset', { method: 'POST' });
       if (res.ok) {
         selectedTicketId = 'demo_nl_return';
-        selectedId = null;
-        setFilter('all');
+        showOriginalTicket = false;
+        activeChunkId = null;
+        currentFilter = 'all';
+        await loadQueue();
+        announce('Demo queue reset with 4 sample scenarios.');
       }
     }
 
@@ -346,194 +1181,14 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      selectedId = data.draft_id;
-      selectedTicketId = data.ticket_id;
-      setFilter('all');
-    }
-
-    function setFilter(status) {
-      currentFilter = status;
-      document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
-      const btn = document.getElementById(`f-${status}`);
-      if (btn) btn.classList.add('active');
-      loadQueue();
-    }
-
-    async function loadQueue() {
-      const res = await fetch(`/v1/drafts?status=${encodeURIComponent(currentFilter)}`);
-      currentItems = await res.json();
-      renderQueue();
-      if (!currentItems.length) {
-        document.getElementById('detail').innerHTML = '<div class="card">No tickets in this view. Click <strong>Reset Demo Queue</strong> above to seed clean demo data.</div>';
-        return;
+      if (res.ok) {
+        const data = await res.json();
+        selectedTicketId = data.ticket_id;
+        showOriginalTicket = false;
+        currentFilter = 'all';
+        await loadQueue();
+        announce(`Loaded sample ticket ${data.ticket_id}.`);
       }
-      const match = currentItems.find(i => i.ticket_id === selectedTicketId || i.draft_id === selectedId) || currentItems[0];
-      selectedId = match.draft_id;
-      selectedTicketId = match.ticket_id;
-      renderQueue();
-      await loadTicketView(selectedTicketId);
-    }
-
-    function renderQueue() {
-      const q = document.getElementById('queue');
-      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
-      q.innerHTML = '';
-      for (const item of currentItems) {
-        const div = document.createElement('div');
-        div.className = 'queue-item' + (item.draft_id === selectedId ? ' selected' : '');
-        div.onclick = () => {
-          selectedId = item.draft_id;
-          selectedTicketId = item.ticket_id;
-          activeChunkId = null;
-          renderQueue();
-          loadTicketView(item.ticket_id);
-        };
-        let confLabel = `conf ${(item.confidence * 100).toFixed(0)}%`;
-        let extraBadge = '';
-        if (item.decision_source === 'rule_gate') {
-          confLabel = ui.ruleGate;
-          extraBadge = `<span class="badge rule">${ui.ruleGate}</span>`;
-        } else if (item.decision_source === 'system_error') {
-          confLabel = 'API / sys error';
-          extraBadge = `<span class="badge sys">System Error</span>`;
-        }
-        const badges = [
-          `<span class="badge">${item.language.toUpperCase()}</span>`,
-          `<span class="badge">${escapeHtml(item.category)}</span>`,
-          item.needs_human ? `<span class="badge danger">HUMAN</span>` : `<span class="badge ok">DRAFT</span>`,
-          extraBadge
-        ].join('');
-        div.innerHTML = `
-          <div>${badges}</div>
-          <div class="subject">${escapeHtml(item.subject)}</div>
-          <div class="meta">${item.channel} | ${item.status} | ${confLabel}</div>
-        `;
-        q.appendChild(div);
-      }
-    }
-
-    async function loadTicketView(ticketId, errorHtml = '') {
-      const res = await fetch(`/v1/tickets/${encodeURIComponent(ticketId)}/view?lang=${encodeURIComponent(opLang)}`);
-      if (!res.ok) return;
-      const view = await res.json();
-      renderView(view, errorHtml);
-    }
-
-    function parityBadge(record, ui) {
-      if (!record) return '';
-      if (record.numbers_match) {
-        return `<span class="badge ok">${ui.numOk}</span>`;
-      }
-      const list = (record.mismatched_tokens || []).join(', ');
-      return `<span class="badge warn">${ui.numBad}: ${escapeHtml(list)}</span>`;
-    }
-
-    function renderView(view, errorHtml = '') {
-      const item = view.draft;
-      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
-      const replyVal = item.edited_reply ?? item.original_reply ?? '';
-      const isSysErr = item.decision_source === 'system_error';
-
-      const sysBanner = isSysErr
-        ? `<div class="error-box"><strong>${ui.sysError}</strong>: ${escapeHtml((item.grounding_failures || []).join(' | '))}</div>`
-        : '';
-
-      const reasonsHtml = (view.reason_labels && view.reason_labels.length)
-        ? view.reason_labels.map(r => `<span class="badge ${isSysErr ? 'sys' : 'warn'}">${escapeHtml(r)}</span>`).join('')
-        : '<span class="badge ok">Ready for draft review</span>';
-
-      const showTranslation = item.language !== opLang && view.ticket_translation;
-      const translationHtml = showTranslation ? `
-        <details class="translation-box" open>
-          <summary>${ui.translationLabel} ${parityBadge(view.ticket_translation, ui)}</summary>
-          <div style="white-space:pre-wrap; margin-top:8px;">${escapeHtml(view.ticket_translation.text)}</div>
-        </details>
-      ` : '';
-
-      const glossHtml = view.draft_gloss ? `
-        <div class="gloss-box" id="gloss-container">
-          <div class="gloss-header">
-            <span>${ui.glossLabel}</span>
-            <span id="gloss-parity">${parityBadge(view.draft_gloss, ui)}</span>
-          </div>
-          <div id="gloss-text" style="white-space:pre-wrap;">${escapeHtml(view.draft_gloss.text)}</div>
-        </div>
-      ` : '';
-
-      const citationsHtml = item.citations.length
-        ? item.citations.map(c => `<button onclick="highlightChunk('${escapeAttr(c.chunk_id)}')">Cite: ${escapeHtml(c.chunk_id)}</button>`).join(' ')
-        : '<span class="meta">No citations</span>';
-
-      const chunksHtml = item.retrieved_chunks.map(ch => {
-        const cit = item.citations.find(c => c.chunk_id === ch.chunk_id);
-        let bodyHtml = escapeHtml(ch.text);
-        if (cit) {
-          const escQuote = escapeHtml(cit.quote);
-          bodyHtml = bodyHtml.replace(escQuote, `<mark>${escQuote}</mark>`);
-        }
-        return `
-          <div class="chunk ${activeChunkId === ch.chunk_id ? 'highlighted' : ''}" id="chunk-${escapeAttr(ch.chunk_id)}">
-            <div><strong>${escapeHtml(ch.chunk_id)}</strong> <span class="meta">(score ${ch.score.toFixed(4)})</span></div>
-            <div style="margin-top:6px;">${bodyHtml}</div>
-          </div>
-        `;
-      }).join('');
-
-      const actionsHtml = item.status === 'pending' ? `
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button onclick="refreshGloss('${item.draft_id}', '${item.language}')">${ui.refreshGloss}</button>
-          <button onclick="saveEdit('${item.draft_id}')">Save Edit</button>
-          <button class="primary" onclick="approveDraft('${item.draft_id}')">Approve (Dry-Run)</button>
-          <button class="danger" onclick="rejectDraft('${item.draft_id}')">Reject</button>
-        </div>
-      ` : '';
-
-      const outboundHtml = item.outbound_payload ? `
-        <div class="card">
-          <h3>Dry-Run Outbound Payload (Not Sent)</h3>
-          <pre>${escapeHtml(JSON.stringify(item.outbound_payload, null, 2))}</pre>
-        </div>
-      ` : '';
-
-      document.getElementById('detail').innerHTML = `
-        ${errorHtml}
-        ${sysBanner}
-        <div class="card">
-          <h3>
-            <span>Customer Ticket (${escapeHtml(item.ticket_id)} | ${item.language.toUpperCase()} -> ${opLang.toUpperCase()})</span>
-            <span>${item.decision_source === 'rule_gate' ? `<span class="badge rule">${ui.ruleGate}</span>` : ''}</span>
-          </h3>
-          <div class="summary-bar"><strong>${ui.summaryLabel}:</strong> ${escapeHtml(view.summary)}</div>
-          ${translationHtml}
-          <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">${ui.originalLabel} (${item.language.toUpperCase()}): <strong>${escapeHtml(item.subject)}</strong></div>
-          <p style="white-space:pre-wrap; margin:4px 0 10px;">${escapeHtml(item.body)}</p>
-          <div>${ui.reasonsLabel}: ${reasonsHtml}</div>
-        </div>
-
-        <div class="card">
-          <h3>${ui.draftTitle} (${item.language.toUpperCase()} | ${item.status})</h3>
-          ${item.status === 'escalated_no_draft'
-            ? '<div class="meta">Drafting intentionally blocked by rule gate or escalation policy. Handle manually.</div>'
-            : `<textarea id="reply-box">${escapeHtml(replyVal)}</textarea>${glossHtml}${actionsHtml}`
-          }
-          <div style="margin-top:10px;">${citationsHtml}</div>
-        </div>
-
-        ${outboundHtml}
-
-        <div class="card">
-          <h3>Retrieved Knowledge Base Chunks</h3>
-          ${chunksHtml || '<div class="meta">No chunks retrieved (short-circuited before retrieval).</div>'}
-        </div>
-
-        <div class="card footer-metrics">
-          <span>Model latency: ${item.metrics.total_model_latency_ms} ms</span>
-          <span>Wall-clock: ${item.metrics.total_latency_ms} ms</span>
-          <span>Tokens: ${item.metrics.total_input_tokens} in / ${item.metrics.total_output_tokens} out</span>
-          <span>Est. Cost: $${item.metrics.total_cost_usd.toFixed(6)}</span>
-        </div>
-      `;
     }
 
     async function refreshGloss(draftId, sourceLang) {
@@ -545,16 +1200,19 @@
       });
       if (!res.ok) return;
       const g = await res.json();
-      const ui = UI_STRINGS[opLang] || UI_STRINGS.en;
-      const textEl = document.getElementById('gloss-text');
-      const parityEl = document.getElementById('gloss-parity');
-      if (textEl) textEl.textContent = g.text;
-      if (parityEl) parityEl.innerHTML = parityBadge(g, ui);
+      if (latestView && latestView.draft_gloss) {
+        latestView.draft_gloss.text = g.text;
+        latestView.draft_gloss.numbers_match = g.numbers_match;
+        latestView.draft_gloss.mismatched_tokens = g.mismatched_tokens;
+        latestView.draft.edited_reply = text;
+        renderView(latestView);
+      }
+      announce('Back-translation gloss updated.');
     }
 
-    async function highlightChunk(chunkId) {
+    function highlightChunk(chunkId) {
       activeChunkId = chunkId;
-      await loadTicketView(selectedTicketId);
+      if (latestView) renderView(latestView);
       const el = document.getElementById(`chunk-${chunkId}`);
       if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'});
     }
@@ -566,7 +1224,10 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({reply, actor: 'console_reviewer'})
       });
-      if (res.ok) await loadQueue();
+      if (res.ok) {
+        await loadQueue();
+        announce('Draft edit saved.');
+      }
     }
 
     async function approveDraft(draftId) {
@@ -588,11 +1249,13 @@
         const details = (err.errors || []).join(', ');
         await loadTicketView(
           selectedTicketId,
-          `<div class="error-box"><strong>${escapeHtml(err.title)}</strong>: ${escapeHtml(err.detail)} ${details ? '(' + escapeHtml(details) + ')' : ''}</div>`
+          `<div class="banner danger">${ICONS.alert}<div><strong>${escapeHtml(err.title)}</strong>: ${escapeHtml(err.detail)} ${details ? '(' + escapeHtml(details) + ')' : ''}</div></div>`
         );
+        announce('Approval blocked by grounding check.');
         return;
       }
       await loadQueue();
+      announce('Draft approved in dry-run mode.');
     }
 
     async function rejectDraft(draftId) {
@@ -603,7 +1266,10 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({reason, actor: 'console_reviewer'})
       });
-      if (res.ok) await loadQueue();
+      if (res.ok) {
+        await loadQueue();
+        announce('Draft rejected.');
+      }
     }
 
     function escapeHtml(s) {
