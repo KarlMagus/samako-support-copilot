@@ -1,0 +1,23 @@
+# Evaluation Freeze Record (`v2.1-frozen`)
+
+- **Tag:** `v2.1-frozen`
+- **Frozen Code Commit (Step 3):** `513e44398ab664ba875b3ddb6edc04802369a46a`
+- **Freeze Timestamp:** `2026-11-26T15:05:30+05:30`
+
+## Frozen Configuration & Model IDs
+
+- **Triage Model (`TRIAGE_MODEL` / `GEMINI_MODEL`):** `gemini-3.5-flash-lite`
+- **Draft Model (`DRAFT_MODEL` / `GEMINI_MODEL`):** `gemini-3.5-flash-lite`
+- **Embeddings (`EMBEDDING_BACKEND` / `EMBEDDING_MODEL`):** `gemini` / `gemini-embedding-001`
+- **Thresholds:**
+  - `REFUND_THRESHOLD_EUR = 50.0`
+  - `MIN_TRIAGE_CONF = 0.70`
+  - `MIN_RETRIEVAL_SCORE = 0.012`
+  - `MIN_LEXICAL_SCORE = 0.15`
+  - `TOP_K_CHUNKS = 4`
+
+## Post-Freeze Discipline
+
+1. Any change to pipeline code, prompts, safety/injection/legal keyword patterns, thresholds, or ticket labels after `v2.1-frozen` MUST be recorded in `eval/CHANGELOG.md` as `POST-HOC (tuned on held-out)`.
+2. Presentational changes strictly inside `app/console/` are allowed and must be logged as `UI-only`.
+3. `eval/heldout.jsonl` must not be inspected prior to running the single scored held-out pass.
