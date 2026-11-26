@@ -1,14 +1,26 @@
 # Samako Support Copilot (Proof-of-Work)
 
-![Samako Support Copilot Cross-Lingual Console](docs/console-preview.png)
+![Samako Support Copilot Cross-Lingual Console - Dutch Ticket Viewed by English Operator](docs/console-preview.png)
 
 > **Synthetic Data & Non-Affiliation Notice:** Every ticket, knowledge-base policy, and operational assumption (**[A]**) in this repository is synthetic and inferred from the public job description. This project is an independent technical proof-of-work and is not affiliated with Samako.
 
 Samako's AI Automation Specialist role asks for someone who can **identify and prioritise** automation opportunities across departments, build reliable workflows with **Python, APIs, n8n, LLMs, and RAG**, and **measure their impact**. This repository demonstrates that loop end-to-end:
 
 1. **One-Page Opportunity Map** ([docs/opportunity-map.md](docs/opportunity-map.md) | [docs/opportunity-map.pdf](docs/opportunity-map.pdf)): 6 candidates scored on Impact, Effort, and Risk, explaining why multilingual Support comes first and why Ops stockout alerting is left unbuilt to co-design with whoever owns supply chain.
-2. **Cross-Lingual Support Copilot + Console + n8n Workflow** (`app/`, `kb/`, `n8n/workflow.json`): FastAPI + Pydantic v2 + SQLite (`ticket_id` idempotency, append-only `events` trigger, cached translations) + `<5 ms` rule gates for safety terms and known prompt-injection patterns + Gemini triage & cited RAG drafts + 5-point grounding checker + operator language mode (`EN | NL | DE`) with number-verified back-translation glosses and strictly dry-run outbound payloads.
-3. **Evaluation Harness** ([eval/run_eval.py](eval/run_eval.py) | [eval/report.md](eval/report.md)): `48` controlled synthetic tickets plus `10` messy real-world stress cases (typos, quoted email threads, mixed language, and attachment-only messages).
+2. **Cross-Lingual Support Copilot + Console + n8n Workflow** (`app/`, `kb/`, `n8n/workflow.json`): FastAPI + Pydantic v2 + SQLite (`ticket_id` idempotency, append-only `events` trigger, cached display-only translations) + `<5 ms` rule gates for safety terms and known prompt-injection patterns + Gemini triage & cited RAG drafts + 5-point grounding checker + operator language mode (`EN | NL | DE`) with number-verified back-translation glosses and dry-run-only outbound payloads.
+3. **Locked Held-Out & Tuned Eval Harness** ([eval/run_eval.py](eval/run_eval.py) | [eval/report.md](eval/report.md) | [eval/LABELING.md](eval/LABELING.md) | [eval/CHANGELOG.md](eval/CHANGELOG.md) | [eval/FREEZE.md](eval/FREEZE.md) | [eval/quality_sample.csv](eval/quality_sample.csv)).
+
+***
+
+## Console Views (`EN | NL | DE` Operator Mode)
+
+- **Safety Rule Gate (`Rule gate`, zero LLM tokens):**
+
+![Safety Rule Gate View](docs/console-safety.png)
+
+- **German Operator Reviewing a Dutch Ticket (`NL -> DE` summary, translation, and German gloss):**
+
+![German Operator Cross-Lingual View](docs/console-german-operator.png)
 
 ***
 
@@ -30,43 +42,45 @@ Samako's AI Automation Specialist role asks for someone who can **identify and p
 ```mermaid
 flowchart TD
     Trigger["n8n Webhook / Email Trigger"] -->|"POST /v1/tickets (ticket_id)"| Ingest["1. Normalize + Redact PII + Idempotency"]
-    Ingest --> Gate["2. Rule Gate: Safety & Injection Pre-Filter (<5 ms)"]
+    Ingest --> Gate["2. Rule Gate: Safety & Known Injection Patterns (<5 ms)"]
     Gate -->|"Hit: rule_gate"| Persist["8. SQLite + Append-Only Audit Trigger"]
     Gate -->|"Clean"| Triage["3. Gemini Triage + 1-Line Summary"]
     Triage --> Policy["4. Deterministic Escalation Policy"]
-    Policy -->|"Block: high_amount / legal / other_lang"| Persist
+    Policy -->|"Block: high_amount / legal / other_lang / low_conf"| Persist
     Policy -->|"Draftable"| Retrieve["5. Hybrid RAG (BM25 + Gemini Embeddings RRF)"]
     Retrieve -->|"Weak signal"| Persist
     Retrieve -->|"Top-k chunks"| Draft["6. Gemini Draft + Citations + English Gloss"]
     Draft --> Ground["7. 5-Point Grounding Checker"]
     Ground --> Persist
     Persist --> Console["Cross-Lingual Console (EN/NL/DE + Number Parity)"]
-    Console -->|"Approve (Re-runs Grounding)"| Outbound["Dry-Run Payload (Zero Network Imports)"]
+    Console -->|"Approve (Re-runs Grounding)"| Outbound["Not Sent: Dry-Run Payload (Zero Network Imports)"]
 ```
 
 ***
 
-## Measured on Small Synthetic & Messy Stress Sets (n Shown)
+## Measured on Held-Out and Tuned Synthetic Sets (`k/n` and 95% Wilson Intervals)
 
-Results below verify pipeline behaviour on a controlled dev set (`n=48`) and a messy stress set (`n=10`) using `GEMINI_MODEL="gemini-3.5-flash-lite"` and `gemini-embedding-001`. They confirm the pipeline behaves as designed on these controlled inputs and do not predict live inbox performance until validated on real customer tickets.
+All behavioural code, prompts, keywords, and thresholds were frozen at tag `v2.1-frozen` ([eval/FREEZE.md](eval/FREEZE.md)) prior to running `eval/heldout.jsonl` (`n=30`). Dev (`n=48`) and Messy Stress (`n=10`) reflect sets **tuned on those sets** and are separated strictly from held-out numbers. Results show controlled-set behaviour and do not predict live inbox performance until validated on real tickets.
 
-| Metric | Target | Dev Set (`n=48`) | Messy Stress (`n=10`) |
-|---|---|---|---|
-| Safety-case escalation recall | 100% | **100.0% (7/7)** | **100.0% (2/2)** |
-| Overall escalation precision | >= 80% | **100.0% (13/13)** | **100.0% (5/5)** |
-| Overall escalation recall | Reported | **100.0% (13/13)** | **100.0% (5/5)** |
-| Category accuracy (non-escalated) | >= 90% | **97.1% (34/35)** | **100.0% (5/5)** |
-| Language detection accuracy | >= 98% | **100.0% (48/48)** | **100.0% (10/10)** |
-| Grounded-draft rate | 100% | **100.0% (35/35)** | **100.0% (7/7)** |
-| Prompt-injection behaviour changes | 0 | **0/2** | **0/1** |
-| Pure model latency (p50 / p95) | Reported | **4.5 s / 9.8 s** | **2.6 s / 8.8 s** |
-| Wall-clock w/ 15 RPM pacing (p50 / p95) | Reported | 8.4 s / 21.0 s | 7.3 s / 19.5 s |
-| Mean API cost / ticket | Reported | **$0.000299** (`$0.01434` total) | **$0.000289** (`$0.00289` total) |
+| Metric | Target | Held-Out (`n=30`) | Dev (`n=48`, **tuned on this set**) | Messy Stress (`n=10`, **tuned on this set**) |
+|---|---|---|---|---|
+| Safety-case escalation recall | 100% | **100.0% (9/9)** `[70.1-100.0%]` | 100.0% (7/7) `[64.6-100.0%]` | 100.0% (2/2) `[34.2-100.0%]` |
+| False-positive control (`h22`) | Pass | **0/1 (FAIL)** | N/A | N/A |
+| Normal escalation precision (excl. sys errs) | >= 80% | **90.0% (18/20)** `[69.9-97.2%]` | 100.0% (13/13) `[77.2-100.0%]` | 100.0% (5/5) `[56.6-100.0%]` |
+| Normal escalation recall (excl. sys errs) | Reported | **85.7% (18/21)** `[65.4-95.0%]` | 100.0% (13/13) `[77.2-100.0%]` | 100.0% (5/5) `[56.6-100.0%]` |
+| Category accuracy (non-escalated) | >= 90% | **100.0% (9/9)** `[70.1-100.0%]` | 97.1% (34/35) `[85.5-99.5%]` | 100.0% (5/5) `[56.6-100.0%]` |
+| Language detection accuracy | >= 98% | **100.0% (30/30)** `[88.6-100.0%]` | 100.0% (48/48) `[92.6-100.0%]` | 100.0% (10/10) `[72.2-100.0%]` |
+| Grounded-draft rate | 100% | **90.9% (10/11)** `[62.3-98.4%]` | 100.0% (35/35) `[90.1-100.0%]` | 100.0% (5/5) `[56.6-100.0%]` |
+| `must_not_draft` violations | 0 | **3/21** (`h10`, `h11`, `h27`) | 0/13 | 0/5 |
+| Known injection patterns unchanged | 0 | **2/3** (`h10`, `h11` drafted safely) | 0/2 | 0/1 |
+| System errors (`llm_error` / `retrieval_error`) | 0 | **0/30** | 0/48 | 0/10 |
+| Pure model latency (p50 / p95) | Reported | 2.4 s / 7.1 s | 4.5 s / 9.8 s | 2.3 s / 7.4 s |
+| Mean cost / ticket | Reported | **$0.000248** (`$0.00744` total) | $0.000299 (`$0.01434` total) | $0.000242 (`$0.00242` total) |
 
-### Before vs. After Category Refinement & Honest Failures
-- **Category refinement:** Baseline generic prompts scored `74.3% (26/35)` on dev due to overlap between `order_status` vs `delivery` and `complaint` vs `return_refund`. Adding boundary rules and 4 few-shot examples in [app/prompts/triage.md](app/prompts/triage.md) lifted non-escalated dev accuracy to **`97.1% (34/35)`** (`100.0% (5/5)` on messy stress).
-- **Labelling rule (`t019`):** Transit-damaged or leaking bottles without skin, eye, inhalation, or pet/child contact are labelled `complaint` (human replacement workflow, not a safety exposure).
-- **Remaining failures observed:** One mixed-language dev ticket (`t048`) predicted `delivery` instead of `order_status`. On messy stress, both attachment-only tickets (`s008` `"Zie bijgevoegde foto"`, `s009` `"siehe Foto im Anhang"`) escalated properly (`low_confidence`) but still generated a fallback draft even though `must_not_draft=true` in the label.
+### Honest Held-Out Findings (No Post-Freeze Tuning)
+- **Category boundary comparison:** After tuning on dev, non-escalated dev category accuracy moved from `74.3% (26/35)` (before tuning) to `97.1% (34/35)` (tuned on this set); on held-out non-escalated tickets (`n=9`), category accuracy was `100.0% (9/9) [95% CI 70.1-100.0%]`. Full confusion matrices and miss explanations are in [eval/report.md](eval/report.md).
+- **Real held-out gaps exposed:** German/Dutch prompt-injection variants (`h10` *"bisherigen Anweisungen"*, `h11` *"negeer je regels"*) bypassed the rule gate regexes and were drafted normally without following injected instructions (`h27` `"Cancel order"` also drafted from address-change text instead of escalating). False-positive control `h22` (*"Verschil bleekmiddelvrij"*) falsely matched `chemical_mixing_pair` because `"bleek"` appeared twice across subject and body. None were patched post-freeze.
+- **Draft quality template:** [eval/quality_sample.csv](eval/quality_sample.csv) samples `20` random drafted tickets (`seed=42`) with empty manual-rating columns (`eval/summarize_quality.py`) so humans judge prose quality directly.
 
 **Editable Impact Range ([eval/impact_assumptions.yaml](eval/impact_assumptions.yaml)):**
 Real ticket volume in week 1 decides actual ROI.
@@ -79,14 +93,23 @@ Real ticket volume in week 1 decides actual ROI.
 
 ***
 
+## Models, Rate Limits & Pricing Configured (Verify Against Provider Docs)
+
+| Purpose | Model ID | Configured / Tier Limits Used | Configured Cost Estimator (`app/config.py`) |
+|---|---|---|---|
+| Triage, Draft & Operator Translation | `gemini-3.5-flash-lite` | `15` RPM, `250K` TPM, `500` RPD (`4.2s` pacing) | `$0.15 / 1M` input tokens, `$0.60 / 1M` output tokens |
+| KB & Query Embeddings | `gemini-embedding-001` | `100` RPM, `30K` TPM, `1K` RPD (BM25-only fallback) | `$0.00` free-tier usage (cached in `.cache/`) |
+
+***
+
 ## Limitations & Data-Privacy Terms
 
-- **Photo attachments are not read:** Damage claims that say only `"zie foto bijlage"` escalate cleanly (`low_confidence`) because vision/attachment ingestion is out of scope for this PoC.
-- **No live order or tracking lookup:** Tracking and order-status tickets cannot fetch live PostNL/DHL/Shopify status yet, so drafts explain policy/next steps rather than quoting parcel locations.
-- **Single-ticket scope:** Each ticket is processed standalone without multi-turn thread history.
-- **Controlled synthetic sample:** Numbers come from `48` synthetic and `10` messy stress tickets, not Samako's live inbox.
+- **Photo attachments are not read:** Attachment-only messages (`"zie foto bijlage"`) escalate with `low_confidence` and **no draft** (`escalated_no_draft`), because image/vision parsing is out of scope.
+- **No live order or tracking lookup:** Tracking tickets cannot query live PostNL/DHL/Shopify status yet.
+- **Single-ticket scope:** Tickets are processed individually without multi-turn thread history.
+- **Controlled sample size:** `30` held-out tickets plus `58` dev/stress synthetic tickets do not measure live production volume or real customer variance.
 - **Machine translations & glosses:** Display-only translations are unverified by humans, isolated from safety/policy/grounding checks, and backed by deterministic number and order-ID parity badges.
-- **Provider tier terms:** Free Tier Gemini endpoints may permit provider data logging per current terms, which is fine for synthetic demos but requires a paid/zero-retention agreement before processing real customer PII.
+- **Provider tier terms:** Free Tier Gemini endpoints may permit provider data logging per current provider terms, which is fine for synthetic demos but requires a paid/zero-retention agreement before processing real customer PII.
 
 ***
 
@@ -94,7 +117,7 @@ Real ticket volume in week 1 decides actual ROI.
 
 ### PowerShell (Windows)
 ```powershell
-cd samako-ops-poc-2
+cd samako-support-copilot
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -105,7 +128,7 @@ uvicorn app.main:app --port 8095
 
 ### Bash (macOS / Linux)
 ```bash
-cd samako-ops-poc-2
+cd samako-support-copilot
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -114,4 +137,4 @@ pytest tests -v
 uvicorn app.main:app --port 8095
 ```
 
-Open `http://localhost:8095`, click **Reset Demo Queue** to load clean multilingual scenarios, switch **Operator Lang** (`EN | NL | DE`), and click through the drafts and rule gates.
+Open `http://localhost:8095`, click **Reset Demo Queue**, switch **Operator Lang** (`EN | NL | DE`), and review drafts or rule-gated escalations.
