@@ -1,5 +1,7 @@
 # Samako Support Copilot (Proof-of-Work)
 
+> **Watch the Walkthrough (Loom):** [Samako Support Copilot - Builder Walkthrough](https://www.loom.com/share/ac7dcee2f18847bb8dfb2eb3e9f32000)
+
 ![Samako Support Copilot Cross-Lingual Console - Dutch Ticket Viewed by English Operator](docs/console-preview.png)
 
 > **Synthetic Data & Non-Affiliation Notice:** Every ticket, knowledge-base policy, and operational assumption (**[A]**) in this repository is synthetic and inferred from the public job description. This project is an independent technical proof-of-work and is not affiliated with Samako.
