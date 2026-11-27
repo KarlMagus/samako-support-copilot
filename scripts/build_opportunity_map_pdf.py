@@ -42,12 +42,12 @@ def build_pdf() -> None:
          "Next (Phase 2). Clusters recurring complaints (leakage, unclear instructions) into actionable product & listing updates."),
         ("3", "Internal SOP & Onboarding Q&A over ClickUp / Docs", "Ops", "4", "4", "5", "13",
          "Next (Phase 2). Speeds up onboarding new hires without interrupting operators; needs real internal SOP exports."),
-        ("5", "Localized Ad & Listing Copy Variants (Brand-Voice Checked)", "Marketing", "3", "4", "4", "11",
+        ("4", "Localized Ad & Listing Copy Variants (Brand-Voice Checked)", "Marketing", "3", "4", "4", "11",
          "Later (Phase 3). Easy to build, but lower ROI without Samako's real brand-voice guide and conversion baseline."),
-        ("4", "Supplier, Freight & 3PL Invoice Extraction + PO Matching", "Finance", "4", "3", "3", "10",
+        ("5", "Supplier, Freight & 3PL Invoice Extraction + PO Matching", "Finance", "4", "3", "3", "10",
          "Later (Phase 3). Strong time saver once real invoice PDFs and accounting tolerance rules are available."),
         ("6", "PO & Multi-Channel Stock Exception Digest", "Ops", "4", "2", "3", "9",
-         "Do NOT build solo. Supply chain already has active ownership; co-design with the ops owner using real 3PL/lead-time data."),
+         "Do NOT build solo. Supply chain already has active ownership; co-design with whoever owns supply chain using real 3PL/lead-time data."),
     ]
 
     pdf.set_font("Helvetica", "", 8.5)
