@@ -1,6 +1,6 @@
 # Samako Support Copilot (Proof-of-Work)
 
-> **Watch the Walkthrough (Loom):** [Samako Support Copilot - Builder Walkthrough](https://www.loom.com/share/ac7dcee2f18847bb8dfb2eb3e9f32000)
+**Walkthrough Video:** [Watch the Loom walkthrough](https://www.loom.com/share/ac7dcee2f18847bb8dfb2eb3e9f32000)
 
 ![Samako Support Copilot Cross-Lingual Console - Dutch Ticket Viewed by English Operator](docs/console-preview.png)
 
