@@ -1,27 +1,35 @@
-# 2-Minute Loom Script (Founder-First)
+# Builder Walkthrough Loom Script (~4:30 - 5:00)
 
-> **Delivery Note:** Calm pace (~130 words/min, ~260 spoken words, ~2:10 in practice with clicks). Before recording: click **Reset Demo Queue**, set **Operator Lang: EN**, and have `docs/opportunity-map.pdf`, `http://localhost:8095` (already showing `demo_nl_return`), and `README.md` (pre-scrolled to the 30-ticket results and Known Issues table) open in three browser tabs.
+> **Delivery Note:** Calm, natural builder pace (~130 words/min, `605` spoken words, ~`4:40` speaking / ~`5:00` with clicks). This is a technical proof-of-work walkthrough showing how you think, build, and test for the AI Automation Specialist role, not a product pitch.
+> **Before recording:** Start the server (`python -m uvicorn app.main:app --port 8095`), click **Reset Demo Queue**, set **Operator Lang: EN**, and have three browser tabs ready:
+> 1. `docs/opportunity-map.pdf`
+> 2. `README.md` (at the Architecture diagram; you will scroll down to the 30-ticket results table at the end)
+> 3. `http://localhost:8095` (with `demo_nl_return` selected)
 
-## 0:00 - 0:40 | Opportunity Map
+## 0:00 - 0:55 | Why I Built This & How I Prioritised
 
-`[CLICK / SCREEN: Open docs/opportunity-map.pdf on the 6-idea table]`
+`[CLICK / SCREEN: Tab 1 - docs/opportunity-map.pdf on the 6-idea matrix]`
 
-"Hi, I'm Ishraq. You asked for someone who can find what's worth automating, build it properly, and show it works. So I chose one area, customer support, and built a small working version. Everything you'll see uses made-up customer messages. I compared six ideas across the business and started with support because it's repetitive and every reply can be checked by a person. I left stock planning alone, since that's best designed with whoever runs it."
+"Hi, I'm Ishraq. Your AI Automation Specialist role asks for someone who can spot what's worth automating across the business, build reliable workflows with Python, APIs, n8n, LLMs, and RAG, and measure whether they actually work. Instead of just sending a resume, I built a small working proof-of-work to show how I actually work through that loop. Everything here uses made-up tickets and policies inferred from the job description. I started by scoring six automation ideas across support, product, ops, marketing, and finance. I chose multilingual customer support first because it's repetitive and keeping a human approval step keeps risk low. I intentionally left stock planning alone, because that's better designed with whoever already runs supply chain."
 
-## 0:40 - 1:10 | Cross-Lingual Console
+## 0:55 - 2:10 | How the Automation & AI Pipeline Works
 
-`[CLICK / SCREEN: Switch to http://localhost:8095 in EN mode (demo_nl_return already selected). Scroll down past the Dutch draft and English back-translation, then click the cited policy button to highlight the policy line]`
+`[CLICK / SCREEN: Tab 2 - README.md showing the Architecture flowchart]`
 
-"Here's a message in Dutch. I don't speak Dutch, but I can still review it: an English summary, a translation, and a check that the numbers match. An AI model drafted the reply from the company's own policies, and I can see which line it used. In this demo, nothing actually sends at all, and every reply waits for a person's approval."
+"Here's how the automation actually works under the hood. An n8n workflow receives an incoming ticket and sends it to a Python FastAPI service. First, the backend redacts personal info, enforces idempotency so duplicate webhook retries never create duplicate drafts, and runs fast deterministic checks for safety issues like mixing cleaning chemicals and known prompt-manipulation patterns before calling any AI model. Next, Gemini classifies the ticket, detects whether it's Dutch, German, or English, writes a one-line summary, and applies strict policy rules so high refund amounts, legal mentions, or photo-only messages go straight to a person with no draft. For routine tickets, hybrid search combining keywords and Gemini embeddings pulls the matching policy sections from the knowledge base, Gemini drafts a reply in the customer's language with exact quotes, and a five-point grounding check verifies those quotes actually exist in the policy before anything reaches a reviewer. Every decision is stored in SQLite with an append-only audit log."
 
-## 1:10 - 1:25 | Safety Escalation
+## 2:10 - 3:25 | Live App Walkthrough
 
-`[CLICK / SCREEN: Click the Escalated tab, then click the bleach-mixing ticket (demo_nl_safety) to show the no-draft stop box]`
+`[CLICK / SCREEN: Tab 3 - http://localhost:8095 in EN mode on demo_nl_return. Scroll smoothly past the summary, translation, Dutch draft, and English back-translation, click the cited policy button to highlight the yellow lines, then click Approve (Dry-Run) to show the dry-run JSON payload]`
 
-"Some messages should never get an automatic answer. Ask whether you can mix bleach with a bathroom cleaner, and it stops, writes nothing, and hands it to a person."
+"Here's the approval console I built on top of it. I don't speak Dutch, so while building this I realized an operator reviewing foreign-language tickets still needs a safe way to check them. At the top is a one-line English summary, a display-only translation that never touches routing or safety logic, and an automatic check that order numbers and euro amounts still match. Below that is the Dutch draft written from policy, an English back-translation right underneath it, and clickable citations that highlight the exact policy lines the model quoted. When I click Approve, nothing actually sends to a customer in this demo; it generates a dry-run payload with network sending disabled so you can inspect the exact output."
 
-## 1:25 - 2:05 | Honest Test Results and Next Step
+`[CLICK / SCREEN: Click the Escalated tab, then click demo_nl_safety (bleach mixing) to show the no-draft stop box and 0 tokens / 0 ms footer]`
 
-`[CLICK / SCREEN: Switch to README.md pre-scrolled to the 30-ticket results and Known Issues and Next Steps]`
+"And if a customer asks whether they can mix bleach with a bathroom cleaner, the deterministic safety check catches it immediately with zero AI tokens, writes no draft, and hands it straight to a person."
 
-"I tested it on 30 new made-up messages. All nine safety questions went to a person, and a reply costs a fraction of a cent. It also got things wrong: two of three attempts to trick it into a free refund or discount got a draft instead of stopping, one cancellation request that should have gone to a person got a reply, and one harmless question was escalated unnecessarily. Each is listed in the report with its fix. I haven't measured time saved yet. With your real messages, that's what I'd test first."
+## 3:25 - 4:45 | Testing, Honest Failures & Next Step
+
+`[CLICK / SCREEN: Switch back to Tab 2 - README.md scrolled to the 30-ticket evaluation table and Known Issues and Next Steps]`
+
+"To actually test this instead of guessing, I froze the code and ran it on 30 new made-up tickets it had never seen, alongside 40 automated pytest checks. All nine safety questions went to a person, language detection was 30 out of 30, and average API cost came out to fractions of a cent per ticket. The test also surfaced real misses that I kept visible in the report: two of three attempts to trick the AI into a free refund or discount got a draft instead of stopping, one cancellation request that should have gone to a person got a reply, one harmless question about a bleach-free product was escalated unnecessarily, and one draft failed the citation check and was automatically blocked from approval. Every miss is documented in the repo with its cause and planned fix. Because all of this uses made-up data, I haven't measured real time saved yet. In week one, I'd sit with your team, test this against real tickets and your actual helpdesk, and confirm what's worth taking into production."
