@@ -6,7 +6,7 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
-data/
+/data/
 .cache/
 .pytest_cache/
 .hypothesis/
