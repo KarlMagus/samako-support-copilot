@@ -12,3 +12,10 @@ data/
 .hypothesis/
 .coverage
 htmlcov/
+SamakoFoundDocument.txt
+LOOM_SCRIPT.md
+PRD Samako Support Copilot (Proof-of-Work).md
+TDD Samako Support Copilot (Proof-of-Work).md
+web/node_modules/
+web/dist/
+*.tsbuildinfo
