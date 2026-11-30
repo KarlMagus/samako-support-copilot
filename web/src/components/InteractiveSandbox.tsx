@@ -294,6 +294,23 @@ export function InteractiveSandbox({
               {liveEval.redactedSubject} | {liveEval.redactedBody}
             </p>
           </div>
+
+          <Button
+            onClick={handleRunLiveDraft}
+            disabled={isBlocked || loadingLive}
+            className="w-full sm:w-auto"
+          >
+            {loadingLive ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            )}
+            {isBlocked
+              ? "Blocked by <1 ms Safety Gate (No AI Called)"
+              : loadingLive
+              ? "Drafting via Gemini 3.5..."
+              : "Generate Live Grounded Draft (Gemini 3.5)"}
+          </Button>
         </div>
 
         {/* Instant Output */}
@@ -345,69 +362,61 @@ export function InteractiveSandbox({
                 {isEdited ? liveEval.humanSummary : preset.summaries[opLang]}
               </p>
             </div>
-          ) : isEdited ? (
+          ) : liveDraft ? (
             <div className="space-y-3">
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-bold">Passed all deterministic guardrails</div>
-                  {liveDraft && (
-                    <Badge variant={liveDraft.provenance === "offline_fallback" ? "warning" : "success"}>
-                      {liveDraft.provenance === "live_gemini"
-                        ? `Live ${liveDraft.model} · ${liveDraft.latencyMs}ms`
-                        : liveDraft.provenance === "edge_cache"
-                        ? `Cached Verified Run · ${liveDraft.latencyMs}ms`
-                        : resolveGatewayUrl()
-                        ? "Quota Fallback · Deterministic Rules"
-                        : "Gateway Unset · Deterministic Rules"}
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-xs">{liveEval.explanation}</p>
-                <Button size="sm" onClick={handleRunLiveDraft} disabled={loadingLive}>
-                  {loadingLive ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {loadingLive ? "Drafting via Gemini 3.5..." : "Generate Live Grounded Draft (Gemini 3.5)"}
-                </Button>
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold">Live Edge Pipeline Result</span>
+                <Badge variant={liveDraft.provenance === "offline_fallback" ? "warning" : "success"}>
+                  {liveDraft.provenance === "live_gemini"
+                    ? `Live ${liveDraft.model} · ${liveDraft.latencyMs}ms`
+                    : liveDraft.provenance === "edge_cache"
+                    ? `Cached Verified Run · ${liveDraft.latencyMs}ms`
+                    : resolveGatewayUrl()
+                    ? "Quota Fallback · Deterministic Rules"
+                    : "Gateway Unset · Deterministic Rules"}
+                </Badge>
               </div>
 
-              {liveDraft && liveDraft.provenance !== "offline_fallback" && (
-                <div className="space-y-3">
-                  {liveDraft.unanswerable ? (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100">
-                      <strong>Held for human colleague (not grounded in KB):</strong> {liveDraft.summaryEn}
+              {liveDraft.provenance !== "offline_fallback" && (
+                liveDraft.unanswerable ? (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100">
+                    <strong>Held for human colleague (not grounded in KB):</strong> {liveDraft.summaryEn}
+                  </div>
+                ) : (
+                  <>
+                    <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-sm leading-relaxed text-foreground">
+                      <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                        Live Customer-Language Draft ({liveDraft.language.toUpperCase()})
+                      </div>
+                      {liveDraft.reply}
                     </div>
-                  ) : (
-                    <>
-                      <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-sm leading-relaxed text-foreground">
-                        <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">
-                          Live Customer-Language Draft ({liveDraft.language.toUpperCase()})
+                    <div className="rounded-xl border border-border bg-muted/70 p-3.5 text-sm leading-relaxed text-foreground">
+                      <div className="mb-1 flex items-center justify-between gap-2 text-xs font-bold uppercase text-muted-foreground">
+                        <span>Operator Back-Translation ({opLang.toUpperCase()})</span>
+                        <Badge variant={liveDraft.glossParityOk ? "success" : "warning"}>
+                          {liveDraft.glossParityOk ? "Gloss Number Parity OK" : "Number Mismatch"}
+                        </Badge>
+                      </div>
+                      {liveDraft.glossOperator}
+                    </div>
+                    <div className="rounded-xl border border-border bg-card p-3 text-xs space-y-1">
+                      <div className="font-bold text-muted-foreground">Verified KB Citations</div>
+                      {liveDraft.citations.map((c) => (
+                        <div key={c.chunk_id} className="font-mono text-[11px]">
+                          [{c.chunk_id}] &ldquo;{c.quote}&rdquo;
                         </div>
-                        {liveDraft.reply}
-                      </div>
-                      <div className="rounded-xl border border-border bg-muted/70 p-3.5 text-sm leading-relaxed text-foreground">
-                        <div className="mb-1 flex items-center justify-between gap-2 text-xs font-bold uppercase text-muted-foreground">
-                          <span>Operator Back-Translation ({opLang.toUpperCase()})</span>
-                          <Badge variant={liveDraft.glossParityOk ? "success" : "warning"}>
-                            {liveDraft.glossParityOk ? "Gloss Number Parity OK" : "Number Mismatch"}
-                          </Badge>
-                        </div>
-                        {liveDraft.glossOperator}
-                      </div>
-                      <div className="rounded-xl border border-border bg-card p-3 text-xs space-y-1">
-                        <div className="font-bold text-muted-foreground">Verified KB Citations</div>
-                        {liveDraft.citations.map((c) => (
-                          <div key={c.chunk_id} className="font-mono text-[11px]">
-                            [{c.chunk_id}] &ldquo;{c.quote}&rdquo;
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
+                      ))}
+                    </div>
+                  </>
+                )
               )}
+            </div>
+          ) : isEdited ? (
+            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100">
+              <div className="font-bold">Passed all deterministic guardrails</div>
+              <p className="mt-1 text-xs">
+                Click <strong>Generate Live Grounded Draft (Gemini 3.5)</strong> on the left to triage this custom ticket and draft a cited reply live.
+              </p>
             </div>
           ) : (
             <div className="space-y-3">
