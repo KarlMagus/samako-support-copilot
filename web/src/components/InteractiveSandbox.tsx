@@ -3,9 +3,11 @@ import {
   CheckCircle2,
   FlaskConical,
   Globe,
+  Loader2,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { DEMO_TICKETS } from "../data/frozenFixtures";
 import {
@@ -14,6 +16,8 @@ import {
   REASON_LABELS,
   type OperatorLang,
 } from "../lib/engine";
+import { generateLiveGroundedDraft, type LiveDraftResult } from "../lib/liveWorkerClient";
+import { resolveGatewayUrl } from "../lib/gatewayConfig";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import type { UnderTheHoodPayload } from "./UnderTheHoodDrawer";
@@ -40,6 +44,8 @@ export function InteractiveSandbox({
   const [opLang, setOpLang] = useState<OperatorLang>("en");
   const [subject, setSubject] = useState(DEMO_TICKETS.demo_nl_return.subject);
   const [body, setBody] = useState(DEMO_TICKETS.demo_nl_return.body);
+  const [liveDraft, setLiveDraft] = useState<LiveDraftResult | null>(null);
+  const [loadingLive, setLoadingLive] = useState(false);
 
   const preset = DEMO_TICKETS[selectedPresetId];
   const isEdited =
@@ -116,7 +122,41 @@ export function InteractiveSandbox({
     setSelectedPresetId(id);
     setSubject(p.subject);
     setBody(p.body);
+    setLiveDraft(null);
     syncDrawer(id, p.subject, p.body, opLang);
+  };
+
+  const handleRunLiveDraft = async () => {
+    setLoadingLive(true);
+    try {
+      const res = await generateLiveGroundedDraft(liveEval.redactedSubject, liveEval.redactedBody, opLang);
+      setLiveDraft(res);
+      onSyncUnderTheHood({
+        title: "Sandbox: Live Gemini Grounded Draft",
+        subtitle: `Executed via ${res.model} (${res.provenance}, ${res.latencyMs}ms) after <1ms deterministic safety gates.`,
+        executionMode:
+          "Browser ran PII redaction + safety/injection/EUR gates first, then called shared edge gateway with KB citations + number parity verification.",
+        pipelineSteps: [
+          { step: "1. PII Redaction & <1ms Rule Gate", status: "passed", detail: "Cleared safety, injection, legal/press, and EUR 75 limits." },
+          {
+            step: "2. Edge AI Grounded Drafting",
+            status: res.provenance === "offline_fallback" ? "skipped" : "passed",
+            detail: `${res.provenance} via ${res.model} (${res.latencyMs}ms).`,
+          },
+          {
+            step: "3. Substring Citation & Parity Gate",
+            status: res.citationsGrounded && res.glossParityOk ? "passed" : "blocked",
+            detail: res.unanswerable
+              ? "Flagged unanswerable / ungrounded -> held for human review."
+              : `${res.citations.length} verbatim KB quote(s) verified; number parity=${res.glossParityOk}.`,
+          },
+        ],
+        jsonPayload: { provenance: res.provenance, model: res.model, latency_ms: res.latencyMs, live_draft: res },
+        sourceFiles: ["app/safety.py", "app/llm.py", "kb/en/returns_policy.md"],
+      });
+    } finally {
+      setLoadingLive(false);
+    }
   };
 
   const displayStatus = isEdited ? liveEval.status : preset.status;
@@ -219,6 +259,7 @@ export function InteractiveSandbox({
               value={subject}
               onChange={(e) => {
                 setSubject(e.target.value);
+                setLiveDraft(null);
                 syncDrawer(selectedPresetId, e.target.value, body, opLang);
               }}
               className="w-full min-h-[40px] rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
@@ -238,6 +279,7 @@ export function InteractiveSandbox({
               value={body}
               onChange={(e) => {
                 setBody(e.target.value);
+                setLiveDraft(null);
                 syncDrawer(selectedPresetId, subject, e.target.value, opLang);
               }}
               className="w-full rounded-xl border border-border bg-background p-3 text-sm leading-relaxed text-foreground"
@@ -304,9 +346,68 @@ export function InteractiveSandbox({
               </p>
             </div>
           ) : isEdited ? (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100">
-              <div className="font-bold">Passed all deterministic guardrails</div>
-              <p className="mt-1 text-xs">{liveEval.explanation}</p>
+            <div className="space-y-3">
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold">Passed all deterministic guardrails</div>
+                  {liveDraft && (
+                    <Badge variant={liveDraft.provenance === "offline_fallback" ? "warning" : "success"}>
+                      {liveDraft.provenance === "live_gemini"
+                        ? `Live ${liveDraft.model} · ${liveDraft.latencyMs}ms`
+                        : liveDraft.provenance === "edge_cache"
+                        ? `Cached Verified Run · ${liveDraft.latencyMs}ms`
+                        : resolveGatewayUrl()
+                        ? "Quota Fallback · Deterministic Rules"
+                        : "Gateway Unset · Deterministic Rules"}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs">{liveEval.explanation}</p>
+                <Button size="sm" onClick={handleRunLiveDraft} disabled={loadingLive}>
+                  {loadingLive ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {loadingLive ? "Drafting via Gemini 3.5..." : "Generate Live Grounded Draft (Gemini 3.5)"}
+                </Button>
+              </div>
+
+              {liveDraft && liveDraft.provenance !== "offline_fallback" && (
+                <div className="space-y-3">
+                  {liveDraft.unanswerable ? (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100">
+                      <strong>Held for human colleague (not grounded in KB):</strong> {liveDraft.summaryEn}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-sm leading-relaxed text-foreground">
+                        <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                          Live Customer-Language Draft ({liveDraft.language.toUpperCase()})
+                        </div>
+                        {liveDraft.reply}
+                      </div>
+                      <div className="rounded-xl border border-border bg-muted/70 p-3.5 text-sm leading-relaxed text-foreground">
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs font-bold uppercase text-muted-foreground">
+                          <span>Operator Back-Translation ({opLang.toUpperCase()})</span>
+                          <Badge variant={liveDraft.glossParityOk ? "success" : "warning"}>
+                            {liveDraft.glossParityOk ? "Gloss Number Parity OK" : "Number Mismatch"}
+                          </Badge>
+                        </div>
+                        {liveDraft.glossOperator}
+                      </div>
+                      <div className="rounded-xl border border-border bg-card p-3 text-xs space-y-1">
+                        <div className="font-bold text-muted-foreground">Verified KB Citations</div>
+                        {liveDraft.citations.map((c) => (
+                          <div key={c.chunk_id} className="font-mono text-[11px]">
+                            [{c.chunk_id}] &ldquo;{c.quote}&rdquo;
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
