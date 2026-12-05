@@ -28,6 +28,7 @@ import { Switch } from "./ui/switch";
 import { TourCoachmark, type CoachmarkStepInfo } from "./TourCoachmark";
 import type { UnderTheHoodPayload } from "./UnderTheHoodDrawer";
 import { cn } from "../lib/utils";
+import { isPortfolioMode } from "../lib/portfolioMode";
 
 interface GuidedTourProps {
   coachmarkVisible: boolean;
@@ -83,6 +84,7 @@ export function GuidedTour({
   onJumpToOverview,
   onSyncUnderTheHood,
 }: GuidedTourProps) {
+  const portfolioMode = isPortfolioMode();
   const [stepIndex, setStepIndex] = useState(0);
   const [interactedSteps, setInteractedSteps] = useState<Record<number, boolean>>({});
 
@@ -305,7 +307,7 @@ export function GuidedTour({
     active ? "ring-2 ring-primary ring-offset-2 ring-offset-background animate-pulse" : "";
 
   return (
-    <div className="space-y-6 pb-48 sm:pb-40">
+    <div className="space-y-6 pb-8">
       {/* Top Step Bar */}
       <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -361,6 +363,16 @@ export function GuidedTour({
         </div>
       </div>
 
+      {/* Inline Non-Occluding Guide */}
+      <TourCoachmark
+        visible={coachmarkVisible}
+        step={STEP_META[stepIndex]}
+        interacted={Boolean(interactedSteps[stepIndex])}
+        onPrev={() => goToStep(stepIndex - 1)}
+        onNext={() => goToStep(stepIndex + 1)}
+        onDismiss={onDismissCoachmark}
+      />
+
       {/* SCENE 1: Prioritisation (Opportunity Map) */}
       {stepIndex === 0 && (
         <section className="space-y-4">
@@ -370,8 +382,9 @@ export function GuidedTour({
               Why Multilingual Support Came First (and Why Ops Stock Sync Waits)
             </h2>
             <p className="text-sm text-muted-foreground">
-              Before writing code, I scored 6 automation ideas across Samako on Impact,
-              Effort, and Risk. Click any row below to inspect the tradeoff.
+              {portfolioMode
+                ? "Before writing code, 6 automation ideas across e-commerce operations were scored on Impact, Effort, and Risk. Click any row below to inspect the tradeoff."
+                : "Before writing code, I scored 6 automation ideas across Samako on Impact, Effort, and Risk. Click any row below to inspect the tradeoff."}
             </p>
           </div>
 
@@ -936,15 +949,6 @@ export function GuidedTour({
           </div>
         </section>
       )}
-
-      <TourCoachmark
-        visible={coachmarkVisible}
-        step={STEP_META[stepIndex]}
-        interacted={Boolean(interactedSteps[stepIndex])}
-        onPrev={() => goToStep(stepIndex - 1)}
-        onNext={() => goToStep(stepIndex + 1)}
-        onDismiss={onDismissCoachmark}
-      />
     </div>
   );
 }

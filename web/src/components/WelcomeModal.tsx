@@ -7,6 +7,7 @@ import {
 } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { isPortfolioMode } from "../lib/portfolioMode";
 
 interface WelcomeModalProps {
   open: boolean;
@@ -16,7 +17,8 @@ interface WelcomeModalProps {
   onExploreFreely: () => void;
 }
 
-function formatGreeting(sourceRef: string | null): string {
+function formatGreeting(sourceRef: string | null, portfolioMode: boolean): string {
+  if (portfolioMode) return "Cross-Lingual (NL/DE/EN) Customer Support Copilot";
   if (!sourceRef) return "Welcome to the Samako Support Copilot walkthrough";
   const key = sourceRef.trim().toLowerCase();
   if (key === "founder" || key === "ceo") {
@@ -38,6 +40,7 @@ export function WelcomeModal({
   onStartTour,
   onExploreFreely,
 }: WelcomeModalProps) {
+  const portfolioMode = isPortfolioMode();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-6 sm:p-7">
@@ -45,13 +48,24 @@ export function WelcomeModal({
           <div className="space-y-2 pr-8">
             <Badge variant="info">Zero-Login Interactive Proof-of-Work</Badge>
             <DialogTitle className="text-xl sm:text-2xl leading-snug">
-              {formatGreeting(sourceRef)}
+              {formatGreeting(sourceRef, portfolioMode)}
             </DialogTitle>
             <DialogDescription className="text-sm sm:text-base leading-relaxed">
-              Built by <strong>Ishraq Ahmad</strong> for Samako&apos;s AI Automation Specialist
-              role. Instead of only sending a CV, this interactive demo shows how I scope
-              opportunities across departments, ship safe multilingual AI workflows, and
-              measure real failures honestly. All tickets and policies shown here are synthetic.
+              {portfolioMode ? (
+                <>
+                  Built by <strong>Ishraq Ahmad</strong>. This interactive system demonstrates how to
+                  scope high-ROI automation candidates across e-commerce departments, pair n8n
+                  orchestration with sub-millisecond Python safety gates, ground NL/DE/EN customer
+                  replies in verified policies, and audit a frozen 30-ticket evaluation run honestly.
+                </>
+              ) : (
+                <>
+                  Built by <strong>Ishraq Ahmad</strong> for Samako&apos;s AI Automation Specialist
+                  role. Instead of only sending a CV, this interactive demo shows how I scope
+                  opportunities across departments, ship safe multilingual AI workflows, and
+                  measure real failures honestly. All tickets and policies shown here are synthetic.
+                </>
+              )}
             </DialogDescription>
           </div>
 

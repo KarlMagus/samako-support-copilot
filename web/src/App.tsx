@@ -21,6 +21,7 @@ import {
   type UnderTheHoodPayload,
 } from "./components/UnderTheHoodDrawer";
 import { OPPORTUNITY_CANDIDATES } from "./data/frozenFixtures";
+import { isPortfolioMode } from "./lib/portfolioMode";
 
 type TabId = "tour" | "sandbox" | "overview";
 
@@ -71,6 +72,7 @@ function readSourceRef(): string | null {
 }
 
 export default function App() {
+  const portfolioMode = isPortfolioMode();
   const [theme, setTheme] = useState<"light" | "dark">(readInitialTheme);
   const [activeTab, setActiveTab] = useState<TabId>("tour");
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => {
@@ -85,6 +87,12 @@ export default function App() {
     INITIAL_DRAWER_CONTEXT
   );
   const [sourceRef] = useState<string | null>(readSourceRef);
+
+  useEffect(() => {
+    if (portfolioMode) {
+      document.title = "Cross-Lingual (NL/DE/EN) Customer Support Copilot";
+    }
+  }, [portfolioMode]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -119,7 +127,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
-                  Samako Support Copilot
+                  {portfolioMode ? "Cross-Lingual (NL/DE/EN) Customer Support Copilot" : "Samako Support Copilot"}
                 </h1>
                 <Badge variant="success" className="hidden sm:inline-flex">
                   Synthetic Demo &middot; Dry-Run Only
@@ -225,8 +233,10 @@ export default function App() {
       <footer className="border-t border-border bg-card/60 py-4 text-xs text-muted-foreground">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between">
           <span>
-            Independent technical proof-of-work using synthetic data only (not affiliated with
-            Samako). Backend frozen at <code>v2.1-frozen</code>.
+            {portfolioMode
+              ? "Independent reference build using synthetic data only. Backend frozen at "
+              : "Independent technical proof-of-work using synthetic data only (not affiliated with Samako). Backend frozen at "}
+            <code>v2.1-frozen</code>.
           </span>
           {sourceRef && (
             <span className="font-mono text-[11px]">ref: {sourceRef}</span>

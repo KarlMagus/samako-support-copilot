@@ -34,7 +34,7 @@ export function TourCoachmark({
   return (
     <aside
       aria-label="Interactive tour guide"
-      className="fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[390px] rounded-2xl border-2 border-primary bg-card p-4 text-card-foreground shadow-2xl"
+      className="rounded-2xl border border-primary/40 bg-accent/45 p-4 text-card-foreground shadow-xs"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">

@@ -15,8 +15,10 @@ import {
 } from "../data/frozenFixtures";
 import { Badge } from "./ui/badge";
 import { cn } from "../lib/utils";
+import { isPortfolioMode, neutralizeSamako } from "../lib/portfolioMode";
 
 export function ExecutiveOverview() {
+  const portfolioMode = isPortfolioMode();
   const [scenarioIdx, setScenarioIdx] = useState(1); // Base Case
   const [hourlyEur, setHourlyEur] = useState(28);
 
@@ -55,14 +57,15 @@ export function ExecutiveOverview() {
         </div>
 
         <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          Samako AI Automation Proof-of-Work: From Scoping to Honest Measurement
+          {portfolioMode
+            ? "Cross-Lingual (NL/DE/EN) Customer Support Copilot: Scoping to Honest Evaluation"
+            : "Samako AI Automation Proof-of-Work: From Scoping to Honest Measurement"}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
-          Built to demonstrate the full loop requested in Samako&apos;s AI Automation Specialist
-          role: identifying high-leverage workflows across DTC e-commerce operations (Shopify,
-          3PL fulfillment, ClickUp/Slack, and multilingual support), shipping a reliable
-          human-in-the-loop automation with Python, n8n, Gemini, and hybrid RAG, and measuring
-          both successes and real edge-case misses honestly on synthetic data.
+          {neutralizeSamako(
+            "Built to demonstrate the full loop requested in Samako's AI Automation Specialist role: identifying high-leverage workflows across DTC e-commerce operations (Shopify, 3PL fulfillment, ClickUp/Slack, and multilingual support), shipping a reliable human-in-the-loop automation with Python, n8n, Gemini, and hybrid RAG, and measuring both successes and real edge-case misses honestly on synthetic data.",
+            portfolioMode
+          )}
         </p>
       </div>
 
@@ -255,6 +258,29 @@ export function ExecutiveOverview() {
               <p className="text-xs leading-relaxed text-muted-foreground">{item.body}</p>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Client Co-Build & Platform Handover */}
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-3">
+        <h3 className="text-base font-bold text-foreground">
+          Client Co-Build &amp; Data Platform Handover (Demonstrate -&gt; Co-Build -&gt; Client Owns)
+        </h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-1.5">
+            <div className="text-sm font-bold text-foreground">1. Key-User &amp; Support Team Enablement</div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Support leads maintain NL/DE/EN policy markdown chunks, safety keywords, and prompt-regression cases
+              using the 1-page Opportunity Map and labeling rubric with zero Python edits needed.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-1.5">
+            <div className="text-sm font-bold text-foreground">2. Pilot-to-Platform Production Readiness</div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              To promote from SQLite pilot to enterprise production, Platform Engineers wire live Zendesk/Shopify
+              credentials, OAuth RBAC, persistent vector/lakehouse storage, and automated 30-ticket CI gates.
+            </p>
+          </div>
         </div>
       </div>
     </div>
